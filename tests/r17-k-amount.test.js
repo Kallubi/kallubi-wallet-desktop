@@ -49,7 +49,7 @@ test('K-12: USD und EUR – Kurs der gewählten Währung, ganze sats (kaufmänni
   assert.deepEqual(KH.parseSendAmount('25', 'usd', 50, NOW, NOW), { ok: true, sats: 50_000_000 })
   assert.deepEqual(KH.parseSendAmount('0,01', 'usd', 41.37, NOW, NOW), { ok: true, sats: 24_172 }) // 24171.62… → 24172
   assert.deepEqual(KH.parseSendAmount('1.5', 'eur', 3, NOW, NOW), { ok: true, sats: 50_000_000 })
-  assert.equal(KH.parseSendAmount('1,234', 'eur', 40, NOW, NOW).err, 'decimals')
+  assert.equal(KH.parseSendAmount('1,234', 'eur', 40, NOW, NOW).err, 'ambiguous') // i18n-105: 1,234 = 1,234 oder 1234?
   assert.equal(KH.parseSendAmount('1e3', 'usd', 40, NOW, NOW).err, 'format')
   assert.equal(KH.parseSendAmount('0,00', 'usd', 40, NOW, NOW).err, 'zero')
   // winziger Fiat-Betrag ergibt weniger als 55 sats → klarer Hinweis

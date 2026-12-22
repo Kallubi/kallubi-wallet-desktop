@@ -57,7 +57,7 @@ let priceUsd = null, priceEur = null, priceAt = 0
 let priceChecked = false // RC2 (M2): true nur, wenn zwei Kursquellen übereinstimmen – erst dann Eingabe in USD/EUR
 let autoTimer = null
 let pendingSend = null
-api.onLocked(function(){ UD.clear(); if (typeof window.__r5OnLock === 'function') window.__r5OnLock(); if (typeof window.__r6OnLock === 'function') window.__r6OnLock(); if (typeof window.__offlineOnLock === 'function') window.__offlineOnLock(); try { clearSeedForms() } catch (e) {} ; lastGoodBalance=null; clearBalanceState(); var hb=document.getElementById('hdListBox'); if(hb) hb.textContent=''; session = null; document.getElementById('viewApp').classList.add('hidden'); document.getElementById('navApp').classList.add('hidden'); document.getElementById('viewLock').classList.remove('hidden'); document.body.classList.add('locked'); lastRecentList = lastHistList = null; renderWalletList() })
+api.onLocked(function(){ UD.clear(); if (typeof window.__r5OnLock === 'function') window.__r5OnLock(); if (typeof window.__r6OnLock === 'function') window.__r6OnLock(); if (typeof window.__offlineOnLock === 'function') window.__offlineOnLock(); try { clearSeedForms() } catch (e) {} ; lastGoodBalance=null; clearBalanceState(); beginBalanceSession(); var hb=document.getElementById('hdListBox'); if(hb) hb.textContent=''; fundedN = 0; session = null; document.getElementById('viewApp').classList.add('hidden'); document.getElementById('navApp').classList.add('hidden'); document.getElementById('viewLock').classList.remove('hidden'); document.body.classList.add('locked'); lastRecentList = lastHistList = null; renderWalletList() })
 
 const RECENT_KEY = 'kallubi_recent_addrs'
 const DISC_KEY = 'kallubi_disclaimer_ok_v1'
@@ -67,7 +67,7 @@ const I18N = {
     // Navigation
     overview:'Übersicht', send:'Senden', receive:'Empfangen', history:'Verlauf', timelock:'Spar-Tresor', backup:'Sicherung',
     settings:'Einstellungen', logout:'Wallet sperren',
-    footNote:'Kallubi · ohne Gewähr · Nutzung auf eigene Gefahr · nicht BSV Association',
+    footNote:'Kallubi · ohne Gewähr · Nutzung auf eigene Gefahr',
     advanced:'Erweitert', advTip:'Expertenoptionen ein-/ausblenden',
     // Start
     welcome:'Willkommen bei Kallubi Wallet', sub:'Lokal verschlüsselte Wallets · Mainnet & Testnet',
@@ -100,7 +100,7 @@ const I18N = {
     addrLabel:'DEINE EMPFANGSADRESSE', copy:'Kopieren', exportQr:'QR speichern (PNG)',
     // Empfangen
     recvSub:'Adresse teilen oder den QR-Code scannen lassen.', copyAddr:'Adresse kopieren',
-    recvHint:'Nur BSV an diese Adresse senden – kein BTC oder BCH.',
+    recvHint:'Nur BSV an diese Adresse senden – kein BTC oder BCH.', recvRotate:'Neue Adresse für jede Zahlung – alte Adressen bleiben gültig.',
     // Senden
     sendHint:'Drei kurze Schritte · am Ende bestätigst du alles', step1:'Wer bekommt das Geld?', addrPh:'BSV-Adresse einfügen',
     qrLabel:'Adresse aus einem QR-Bild lesen', pickQr:'QR-Bild', recent:'Zuletzt:', step2:'Wie viel?',
@@ -136,7 +136,7 @@ const I18N = {
     // Dialoge
     delTitle:'Wallet löschen?', delText:'Unwiderruflich. Ohne Seed (und Zusatzwort) keine Wiederherstellung.', delYes:'Endgültig löschen', delNo:'Abbrechen',
     showPw:'Zeigen', hidePw:'Verbergen', discTitle:'Haftungsausschluss', discScrollHint:'Bitte nach unten scrollen', discAccept:'Ich verstehe und akzeptiere', discOk:'Weiter',
-    discText:'Die Kallubi Wallet ist Open-Source-Software. Dies ist eine Beta-Version und wird dir so bereitgestellt, wie sie ist. Es geht um echtes Geld, deshalb lies bitte einmal diese Punkte. Sie ist nicht mit der BSV Association verbunden. Nichts in dieser App ist eine Finanz-, Rechts- oder Steuerberatung.\n\n1. Wie besehen, keine Gewährleistung\nDie App wird „wie besehen“ ohne jede Gewährleistung bereitgestellt. Fehler sind möglich. Die Nutzung erfolgt ausschließlich auf eigenes Risiko. Soweit gesetzlich zulässig, haftet der Autor nicht für Verluste, auch nicht für verlorene, gestohlene oder nicht erreichbare Coins.\n\n2. Du hast die Schlüssel\nKallubi verwahrt nichts für dich (non-custodial). Deine Seed-Wörter und Schlüssel bleiben auf deinem Computer. Kallubi hat nie Zugriff auf deine Schlüssel oder dein Guthaben und kann nichts wiederherstellen, rückgängig machen oder sperren.\n\n3. Dein Seed liegt in deiner Verantwortung\nDu allein bist für deine Seed-Wörter und dein Backup verantwortlich. Verlierst du sie und deinen Computer, sind die Coins endgültig weg. Gib sie niemandem weiter. Kallubi fragt nie danach.\n\n4. Transaktionen sind endgültig\nPrüfe vor jedem Senden Adresse und Betrag. Netzwerkgebühren gehen an die Miner und werden nicht erstattet.\n\n5. Spar-Tresor gilt nur in der App\nDie Sperre des Spar-Tresors gilt nur in dieser App. Sie ist keine Sperre auf der Blockchain. Gibst du deine Seed-Wörter in einer anderen Wallet ein oder installierst die App neu, sind die Coins sofort ausgebbar.\n\n6. Tauschen läuft über Drittanbieter\nKauf und Verkauf von BSV übernehmen Drittanbieter (ChangeNOW für den Kauf, wo angeboten Exolix für den Verkauf), nicht Kallubi. Es gelten deren Bedingungen, Kurse, Gebühren, Limits, Wartezeiten sowie Identitäts- und Geldwäsche-Prüfungen (AML). Sie können eine Transaktion zurückhalten oder ablehnen. Für ihren Dienst sind allein sie verantwortlich. Kallubi leitet nur deine Anfrage weiter und ist nicht Partei des Geschäfts.\n\n7. Kurse sind Schätzungen\nFiat-Werte (EUR/USD) sind nur eine Schätzung aus einer öffentlichen Preisquelle und können falsch oder verspätet sein.\n\n8. Beta-Software\nDiese Version ist eine Beta. Beginne mit kleinen Beträgen und teste Wiederherstellen und Senden, bevor du ihr mehr anvertraust.',
+    discText:'Die Kallubi Wallet ist Open-Source-Software. Dies ist eine Beta-Version und wird dir so bereitgestellt, wie sie ist. Es geht um echtes Geld, deshalb lies bitte einmal diese Punkte. Nichts in dieser App ist eine Finanz-, Rechts- oder Steuerberatung.\n\n1. Wie besehen, keine Gewährleistung\nDie App wird „wie besehen“ ohne jede Gewährleistung bereitgestellt. Fehler sind möglich. Die Nutzung erfolgt ausschließlich auf eigenes Risiko. Soweit gesetzlich zulässig, haftet der Autor nicht für Verluste, auch nicht für verlorene, gestohlene oder nicht erreichbare Coins.\n\n2. Du hast die Schlüssel\nKallubi verwahrt nichts für dich (non-custodial). Deine Seed-Wörter und Schlüssel bleiben auf deinem Computer. Kallubi hat nie Zugriff auf deine Schlüssel oder dein Guthaben und kann nichts wiederherstellen, rückgängig machen oder sperren.\n\n3. Dein Seed liegt in deiner Verantwortung\nDu allein bist für deine Seed-Wörter und dein Backup verantwortlich. Verlierst du sie und deinen Computer, sind die Coins endgültig weg. Gib sie niemandem weiter. Kallubi fragt nie danach.\n\n4. Transaktionen sind endgültig\nPrüfe vor jedem Senden Adresse und Betrag. Netzwerkgebühren gehen an die Miner und werden nicht erstattet.\n\n5. Spar-Tresor gilt nur in der App\nDie Sperre des Spar-Tresors gilt nur in dieser App. Sie ist keine Sperre auf der Blockchain. Gibst du deine Seed-Wörter in einer anderen Wallet ein oder installierst die App neu, sind die Coins sofort ausgebbar.\n\n6. Tauschen läuft über Drittanbieter\nKauf und Verkauf von BSV übernehmen Drittanbieter (ChangeNOW für den Kauf, wo angeboten Exolix für den Verkauf), nicht Kallubi. Es gelten deren Bedingungen, Kurse, Gebühren, Limits, Wartezeiten sowie Identitäts- und Geldwäsche-Prüfungen (AML). Sie können eine Transaktion zurückhalten oder ablehnen. Für ihren Dienst sind allein sie verantwortlich. Kallubi leitet nur deine Anfrage weiter und ist nicht Partei des Geschäfts.\n\n7. Kurse sind Schätzungen\nFiat-Werte (EUR/USD) sind nur eine Schätzung aus einer öffentlichen Preisquelle und können falsch oder verspätet sein.\n\n8. Beta-Software\nDiese Version ist eine Beta. Beginne mit kleinen Beträgen und teste Wiederherstellen und Senden, bevor du ihr mehr anvertraust.',
     emptyWallets:'Noch keine Wallet – wähle unten, wie du starten möchtest.',
     // Seed / Scan
     modeKallubi:'Kallubi (original)', modeBip:'BIP44 (Standard) / HD-Pfad', modeAuto:'Automatisch erkennen (BIP44 / Kallubi)',
@@ -146,13 +146,13 @@ const I18N = {
     pathLbl:'Pfad: ', derivKallubi:'Ableitung: Kallubi',
     // Status
     apiLbl:'API', priceLbl:'Kurs', nodeLbl:'Node', peers:'Peers', srcAutoShort:'Quelle: Auto', srcWocShort:'Quelle: Öffentlich',
-    feeSb:'Gebühr: {f}', autoLockSb:'Auto-Sperre: {m} min', off:'aus', synced:'synchron', offline:'offline', error:'Fehler', nodeChecking:'wird geprüft…',
+    feeSb:'Gebühr: {f}', autoLockSb:'Auto-Sperre: {m} min', off:'aus', synced:'synchron', offline:'offline', error:'Fehler', nodeChecking:'wird geprüft…', funded:'{n} Adressen mit Guthaben',
     funded:' Adressen mit Guthaben'
   },
   en: {
     overview:'Overview', send:'Send', receive:'Receive', history:'History', timelock:'Savings vault', backup:'Backup',
     settings:'Settings', logout:'Lock wallet',
-    footNote:'Kallubi · no warranty · use at your own risk · not BSV Association',
+    footNote:'Kallubi · no warranty · use at your own risk',
     advanced:'Advanced', advTip:'Show/hide expert options',
     welcome:'Welcome to Kallubi Wallet', sub:'Local encrypted wallets · Mainnet & Testnet',
     wallets:'YOUR WALLETS', pw:'Password', unlock:'Unlock', del:'Delete',
@@ -182,7 +182,7 @@ const I18N = {
     recentTx:'RECENT TRANSACTIONS', allTx:'Show all →', price:'BSV PRICE', lockedLbl:'Time-locked',
     addrLabel:'YOUR RECEIVE ADDRESS', copy:'Copy', exportQr:'Save QR (PNG)',
     recvSub:'Share this address or let someone scan the QR code.', copyAddr:'Copy address',
-    recvHint:'Only send BSV to this address – no BTC or BCH.',
+    recvHint:'Only send BSV to this address – no BTC or BCH.', recvRotate:'New address for each payment – old addresses stay valid.',
     sendHint:'Three short steps · you confirm everything at the end', step1:'Who gets the money?', addrPh:'Paste a BSV address',
     qrLabel:'Read address from a QR image', pickQr:'QR image', recent:'Recent:', step2:'How much?',
     moreRecipients:'MORE RECIPIENTS', addRecv:'Recipient', step3:'How fast?',
@@ -212,7 +212,7 @@ const I18N = {
     note:'WALLET NOTE', notePh:'e.g. Trading / Savings', saveNote:'Save note', setStatus:'CONNECTION STATUS',
     delTitle:'Delete wallet?', delText:'This cannot be undone. Without your seed (and extra word), funds cannot be recovered.', delYes:'Delete permanently', delNo:'Cancel',
     showPw:'Show', hidePw:'Hide', discTitle:'Disclaimer', discScrollHint:'Please scroll down', discAccept:'I understand and accept', discOk:'Continue',
-    discText:'Kallubi Wallet is open-source software. It is a beta release and is provided to you as it is. Real money is at stake, so please read these points once. It is not affiliated with the BSV Association. Nothing in this app is financial, legal or tax advice.\n\n1. As is, no warranty\nThe app is provided "as is", without any warranty. Bugs are possible. Use it entirely at your own risk. To the extent the law allows, the author is not liable for losses, including lost, stolen or unreachable coins.\n\n2. You hold the keys\nKallubi is non-custodial. Your seed words and keys stay on your computer. Kallubi never has access to your keys or your funds and cannot recover, reverse or freeze anything.\n\n3. Your seed is your responsibility\nYou alone are responsible for your seed words and your backup. If you lose them and your computer, the coins are gone for good. Never share them with anyone, and Kallubi will never ask for them.\n\n4. Transactions cannot be undone\nCheck the address and amount before every send. Network fees are paid to miners and are not refundable.\n\n5. Savings vault is app-only\nThe savings vault lock works only inside this app. It is not a lock on the blockchain. If you restore your seed words in another wallet or reinstall the app, the coins can be spent right away.\n\n6. Swaps are third-party services\nBuying or selling BSV is done by third-party services (ChangeNOW for buying, and where offered, Exolix for selling), not by Kallubi. Their terms, rates, fees, limits, delays and identity or anti-money-laundering (AML) checks apply, and they may hold or refuse a transaction. They are solely responsible for their service. Kallubi only passes your request on and is not a party to the trade.\n\n7. Prices are estimates\nFiat values (EUR/USD) are only an estimate from a public price source and may be wrong or delayed.\n\n8. Beta software\nThis version is a beta. Start with small amounts and test restore and send before you trust it with more.',
+    discText:'Kallubi Wallet is open-source software. It is a beta release and is provided to you as it is. Real money is at stake, so please read these points once. Nothing in this app is financial, legal or tax advice.\n\n1. As is, no warranty\nThe app is provided "as is", without any warranty. Bugs are possible. Use it entirely at your own risk. To the extent the law allows, the author is not liable for losses, including lost, stolen or unreachable coins.\n\n2. You hold the keys\nKallubi is non-custodial. Your seed words and keys stay on your computer. Kallubi never has access to your keys or your funds and cannot recover, reverse or freeze anything.\n\n3. Your seed is your responsibility\nYou alone are responsible for your seed words and your backup. If you lose them and your computer, the coins are gone for good. Never share them with anyone, and Kallubi will never ask for them.\n\n4. Transactions cannot be undone\nCheck the address and amount before every send. Network fees are paid to miners and are not refundable.\n\n5. Savings vault is app-only\nThe savings vault lock works only inside this app. It is not a lock on the blockchain. If you restore your seed words in another wallet or reinstall the app, the coins can be spent right away.\n\n6. Swaps are third-party services\nBuying or selling BSV is done by third-party services (ChangeNOW for buying, and where offered, Exolix for selling), not by Kallubi. Their terms, rates, fees, limits, delays and identity or anti-money-laundering (AML) checks apply, and they may hold or refuse a transaction. They are solely responsible for their service. Kallubi only passes your request on and is not a party to the trade.\n\n7. Prices are estimates\nFiat values (EUR/USD) are only an estimate from a public price source and may be wrong or delayed.\n\n8. Beta software\nThis version is a beta. Start with small amounts and test restore and send before you trust it with more.',
     emptyWallets:'No wallet yet – choose below how you want to start.',
     modeKallubi:'Kallubi (original)', modeBip:'BIP44 (default) / HD path', modeAuto:'Auto-detect (BIP44 / Kallubi)',
     scanRun:'Scanning…', scanPick:'Selected: ', enterSeed:'Enter seed', pathReq:'Path required',
@@ -221,10 +221,12 @@ const I18N = {
     pathLbl:'Path: ', derivKallubi:'Derivation: Kallubi',
     apiLbl:'API', priceLbl:'Price', nodeLbl:'Node', peers:'Peers', srcAutoShort:'Source: Auto', srcWocShort:'Source: Public',
     feeSb:'Fee: {f}', autoLockSb:'Auto-lock: {m} min', off:'off', synced:'synced', offline:'offline', error:'error', nodeChecking:'checking…',
-    funded:' funded addresses'
+    funded:'{n} funded addresses'
   }
 }
 function t(k){ return (I18N[lang]&&I18N[lang][k])||(I18N.en[k])||k }
+/* i18n-105: inline DE/EN texts -> chosen language (falls back to English) */
+function lx(key, de, en){ return (window.KL && KL.isExtra(lang)) ? KL.pick(lang, key, de, en) : (lang === 'de' ? de : en) }
 function tf(k, vars){ var s = t(k); Object.keys(vars||{}).forEach(function(v){ s = s.split('{'+v+'}').join(String(vars[v])) }); return s }
 
 
@@ -256,10 +258,11 @@ async function refreshNodeUi(){
   if (so) so.textContent = (lastNodeStatus && lastNodeStatus.source === 'woc') ? t('srcWocShort') : t('srcAutoShort')
 }
 
-var lastApiOk = false, lastPriceOk = false
-function setStatus(apiOk, priceOk){
-  lastApiOk = apiOk; lastPriceOk = priceOk
-  statusLine('stApi', t('apiLbl'), apiOk, apiOk ? 'ok' : t('error'))
+var lastApiOk = false, lastPriceOk = false, lastStatusPending = true
+// 1.0.5 fix: pending = no request has finished yet (start, unlock) – shows "…", never the connection warning
+function setStatus(apiOk, priceOk, pending){
+  lastApiOk = apiOk; lastPriceOk = priceOk; lastStatusPending = !!pending && !apiOk
+  statusLine('stApi', t('apiLbl'), apiOk, apiOk ? 'ok' : (lastStatusPending ? '…' : t('error')))
   refreshLastVia(); statusLine('stPrice', t('priceLbl'), priceOk, priceOk ? 'ok' : '—')
 }
 
@@ -325,7 +328,7 @@ function applyI18n() {
   __mode1Lang()
   setNetPill()
   showAddrPath()
-  setStatus(lastApiOk, lastPriceOk)
+  setStatus(lastApiOk, lastPriceOk, lastStatusPending)
   try { refreshNodeUi() } catch (e) {}
   updateFeeHint()
   updateSendSummary()
@@ -480,6 +483,7 @@ function showAddrPath(){
   try {
     if (typeof session === 'undefined' || !session) return
     var dp = session.derivationPath || session.derivationMode || ''
+    if (recvCur && recvCur.id === session.id && recvCur.rotating && recvCur.path) dp = recvCur.path
     var txt = session.derivationMode === 'wif' ? t('derivWif') : (dp && dp !== 'kallubi' ? (t('pathLbl') + dp) : (dp === 'kallubi' || session.derivationMode === 'kallubi' ? t('derivKallubi') : ''))
     ;['addrPath','addrPathReceive'].forEach(function(id){ var el = document.getElementById(id); if (el) el.textContent = txt })
   } catch(e) {}
@@ -494,7 +498,7 @@ function fmtFiat(sats){
   const cur = fiatCode()
   if (rate == null || isNaN(rate) || !(rate > 0)) return ''
   // Prüfer A5: gleiche Regel wie Android formatFiat (auch unter 1 Cent)
-  return KH.formatFiat(Number(sats) / 1e8 * rate, cur, lang === 'de' ? 'DE' : 'EN')
+  return KH.formatFiat(Number(sats) / 1e8 * rate, cur, lang)
 }
 function withFiat(sats){ const f = fmtFiat(sats); return fmtSats(sats) + (f ? ' (≈\u00a0' + f.replace(/ /g, '\u00a0') + ')' : '') }
 var balState = null, lastSpendable = null // r3: für sofortiges Neu-Formatieren beim Sprachwechsel
@@ -518,17 +522,68 @@ function setBalanceUi(spendable){
 var lastGoodBalance = null   // { id, sats, at }
 var lastLockedSats = 0
 var balanceBusy = null
+// N7 (16.12.): Sitzungszähler – steigt bei jedem Sperren/Abmelden und Entsperren. Ein Ladevorgang einer alten
+// Sitzung sperrt die neue Sitzung nicht und schreibt nichts mehr (auch wenn dieselbe Wallet erneut entsperrt wird).
+var balanceSeq = 0
+var balanceBusySeq = -1
+function beginBalanceSession(){ balanceSeq++; balanceBusy = null }
+// 1.0.5: rotating receive address (HD wallets) – comes from the main process; fixed wallets keep session.address
+var recvCur = null // { id, address, rotating }
+function recvAddress(){ return (session && recvCur && recvCur.id === session.id && recvCur.address) ? recvCur.address : (session ? session.address : '') }
+function setRecvCur(r){
+  if (!session || !r || typeof r.address !== 'string' || !r.address) return
+  var changed = !recvCur || recvCur.id !== session.id || recvCur.address !== r.address || recvCur.rotating !== !!r.rotating
+  recvCur = { id: session.id, address: r.address, rotating: !!r.rotating, path: typeof r.path === 'string' ? r.path : null }
+  if (changed) { showReceiveInfo(); showAddrPath() }
+}
+async function loadRecvCur(){
+  if (!session || !api.receiveAddress) return
+  var sid = session.id
+  try { var r = await api.receiveAddress(); if (session && session.id === sid) setRecvCur(r) } catch (e) { /* fixed address stays */ }
+}
+// 1.0.5: light receive check – right away when Receive or Overview opens, every 10 s while Receive is open, every 30 s otherwise
+// (unlocked, window visible/active). Advance → normal balance reload. Errors only pause the check (60 s); the balance is never touched here.
+var recvCheckBusy = false, recvCheckAt = 0, recvCheckPauseUntil = 0
+async function recvCheck(){
+  if (!session || recvCheckBusy || !api.receiveCheck || document.visibilityState === 'hidden') return
+  if (Date.now() < recvCheckPauseUntil) return
+  recvCheckBusy = true
+  var sid = session.id
+  try {
+    var r = await api.receiveCheck()
+    if (session && session.id === sid && r) {
+      setRecvCur(r)
+      if (r.advanced) refreshBalance().catch(function(){})
+    }
+  } catch (e) { recvCheckPauseUntil = Date.now() + 60000 } finally { recvCheckBusy = false; recvCheckAt = Date.now() }
+}
+function recvPageOpen(){ var p = document.getElementById('pageReceive'); return !!(p && !p.classList.contains('hidden')) }
+setInterval(function(){
+  try {
+    if (!session || document.visibilityState === 'hidden') return
+    var onRecv = recvPageOpen()
+    if (!onRecv && !document.hasFocus()) return
+    if (Date.now() - recvCheckAt >= (onRecv ? 10000 : 30000) - 250) recvCheck()
+  } catch (e) { /* display only */ }
+}, 2500)
+var qrShownFor = null
 function showReceiveInfo(){
   if (!session) return
-  document.getElementById('addrBox').textContent = session.address
-  document.getElementById('recvAddr').textContent = session.address
+  var a = recvAddress()
+  document.getElementById('addrBox').textContent = a
+  document.getElementById('recvAddr').textContent = a
+  var rh = document.getElementById('recvRotateHint')
+  if (rh) { rh.classList.toggle('hidden', !(recvCur && session && recvCur.id === session.id && recvCur.rotating)) }
   document.getElementById('walletNote').value = session.note || ''
+  if (qrShownFor === a && document.getElementById('qr').firstChild) return
   ;(async function(){
     try {
-      const url = await QRCode.toDataURL(session.address, { width: 180, margin: 2 })
+      const url = await QRCode.toDataURL(a, { width: 180, margin: 2 })
+      if (recvAddress() !== a) return
       document.getElementById('qr').textContent = ''
       const img = document.createElement('img'); img.src = url
       document.getElementById('qr').appendChild(img)
+      qrShownFor = a
     } catch(e){}
   })()
 }
@@ -540,7 +595,7 @@ var balShown = null       // { id, sats, at } letzter vollständiger Stand (Sitz
 var balStampState = null  // { kind: 'upd'|'fail'|'failRl', at }
 var balRetryTimer = null, balRetryN = 0
 var balPrimedFor = null
-function balClock(at){ try { return new Date(at).toLocaleTimeString(lang==='de'?'de-DE':'en-GB', { hour:'2-digit', minute:'2-digit' }) } catch (e) { return '' } }
+function balClock(at){ try { return new Date(at).toLocaleTimeString(KH.dateLocale(lang), { hour:'2-digit', minute:'2-digit' }) } catch (e) { return '' } }
 function renderBalStamp(){
   var el = document.getElementById('balStamp'); if (!el) return
   if (!balStampState || !session) { el.textContent = ''; return }
@@ -584,7 +639,7 @@ function balanceLoadingUi(){
     return
   }
   balState = 'loading'
-  document.getElementById('balFiat').textContent = lang==='de' ? 'Saldo wird aktualisiert…' : 'Updating balance…'
+  document.getElementById('balFiat').textContent = lx('inline.balUpdating', 'Saldo wird aktualisiert…', 'Updating balance…')
   if (!lastGoodBalance || !session || lastGoodBalance.id !== session.id) document.getElementById('balSats').textContent = '…'
 }
 function balanceUnknownUi(msg, mainLast){
@@ -598,34 +653,49 @@ function balanceUnknownUi(msg, mainLast){
   }
   setBalStamp(null)
   balState = 'unknown'
-  document.getElementById('balSats').textContent = lang==='de' ? 'Saldo unbekannt' : 'Balance unknown'
+  document.getElementById('balSats').textContent = lx('inline.balUnknown', 'Saldo unbekannt', 'Balance unknown')
   var line = /429/.test(String(msg)) ? t('rateLimit') : String(msg || '')
   line += (line ? ' · ' : '') + t('balUnknownRetry')
   document.getElementById('balFiat').textContent = line
 }
+// 1.0.5: reload "Recent transactions" and (if open) the history page - after a complete balance load and after every send
+var txListsAt = 0
+function reloadTxLists(force){
+  if (!session) return
+  const now = Date.now()
+  if (!force && now - txListsAt < 5000) return
+  txListsAt = now
+  try { Promise.resolve(loadRecentTx()).catch(function(){}) } catch (e) {}
+  const hp = document.getElementById('pageHistory')
+  if (hp && !hp.classList.contains('hidden')) { try { Promise.resolve(loadHistory()).catch(function(){}) } catch (e) {} }
+}
 async function refreshBalance(opts){
   if (!session) return
-  if (balanceBusy) return balanceBusy
+  if (balanceBusy && balanceBusySeq === balanceSeq) return balanceBusy
   const gapOpt = (opts && opts.gap) ? { gap: opts.gap } : {}
-  balanceBusy = (async function(){
+  const seq = balanceSeq
+  const sess = session
+  const mine = function(){ return balanceSeq === seq && session === sess }
+  const run = (async function(){
     const sid = session.id
     showReceiveInfo()
     balanceLoadingUi()
     let locked = 0
     try { locked = Number(await api.lockedSats()) || 0 } catch (e) { locked = 0 }
+    if (!mine()) return
     lastLockedSats = locked
     await primeBalance() // Nachtrag 9: gemerkten Stand sofort zeigen
-    if (!session || session.id !== sid) return
+    if (!mine() || session.id !== sid) return
     balanceLoadingUi()
     if (typeof window.__r5LockedUi === 'function') window.__r5LockedUi() // r5 (#22, #10): „Zeitgesperrt“ unter dem Saldo, nur wenn > 0
     let f
     try {
       f = await api.getBalance(gapOpt)
     } catch (e) {
-      if (session && session.id === sid) balanceUnknownUi(errMsg(e))
+      if (mine() && session.id === sid) balanceUnknownUi(errMsg(e))
       throw e
     }
-    if (!session || session.id !== sid) return
+    if (!mine() || session.id !== sid) return
     if (!f || !f.complete || typeof f.sats !== 'number') {
       balanceUnknownUi(errMsg((f && f.errors && f.errors[0]) || ''), f && f.lastGood)
       throw new Error((f && f.errors && f.errors[0]) || 'Saldo unbekannt')
@@ -636,12 +706,18 @@ async function refreshBalance(opts){
     if (balRetryTimer) { clearTimeout(balRetryTimer); balRetryTimer = null }
     setBalStamp(null)
     setBalanceUi(Math.max(0, f.sats - locked))
+    setStatus(true, lastPriceOk) // data arrived (also after an automatic retry) → connection warning goes away
+    if (f.receive) setRecvCur(f.receive) // 1.0.5: rotating receive address moves on after a payment
     if (typeof window.__r5LockedUi === 'function') window.__r5LockedUi()
     var box = document.getElementById('hdListBox')
-    if (box) box.textContent = f.rows.length > 1 ? (f.rows.length + t('funded')) : ''
+    fundedN = f.rows.length
+    if (box) box.textContent = fundedN > 1 ? tf('funded', { n: fundedN }) : ''
     updateSendSummary()
+    reloadTxLists(false) // 1.0.5: after a complete balance load, the lists see every address the balance found
   })()
-  try { return await balanceBusy } finally { balanceBusy = null }
+  balanceBusy = run
+  balanceBusySeq = seq
+  try { return await run } finally { if (balanceBusy === run) balanceBusy = null }
 }
 
 // r5 (#12): Die Sperrzeit steht im Main-Prozess (Einstellung 1–60 Min., gespeichert). Der Renderer meldet nur Aktivität
@@ -658,6 +734,7 @@ function resetAutoLock(){
 function logout(){
   try { api.logout() } catch(e) {}
   clearBalanceState() // Nachtrag 9
+  beginBalanceSession(); // N7
   session = null
   if (typeof window.__r5OnLock === 'function') window.__r5OnLock() // r5 (#4): Seed, Passwörter, Formulare leeren
   document.getElementById('viewApp').classList.add('hidden')
@@ -679,7 +756,7 @@ function logout(){
       Array.from(sel.options).forEach(function(o){
         if (o.value === 'kallubi') o.text = t('modeKallubi') || o.text
         if (o.value === 'bip44') o.text = t('modeBip') || o.text
-        if (o.value === 'auto') o.text = lang==='de' ? 'Automatisch erkennen (BIP44 / Kallubi)' : 'Auto-detect (BIP44 / Kallubi)'
+        if (o.value === 'auto') o.text = lx('inline.autoDetectPath', 'Automatisch erkennen (BIP44 / Kallubi)', 'Auto-detect (BIP44 / Kallubi)')
       })
     })
     var bs = document.getElementById('btnScanSeed')
@@ -714,6 +791,7 @@ function showAppPage(name){
   if (name==='contacts' && typeof window.__r3RenderContacts === 'function') window.__r3RenderContacts()
   if (name==='swap' && typeof window.__r4ShowSwap === 'function') window.__r4ShowSwap()
   if (name==='send'){ renderRecent(); updateFeeHint(); updateSendSummary() }
+  if (name==='receive' || name==='overview') { showReceiveInfo(); recvCheck() } // 1.0.5: rotating receive address
   const main = document.querySelector('.main'); if (main) main.scrollTop = 0
   resetAutoLock()
 }
@@ -810,10 +888,11 @@ function collectRecipients(){
 
 async function exportQrPng(){
   if (!session) return
-  const url = await QRCode.toDataURL(session.address, { width: 512, margin: 2 })
+  const qa = recvAddress()
+  const url = await QRCode.toDataURL(qa, { width: 512, margin: 2 })
   const a = document.createElement('a')
   a.href = url
-  a.download = 'kallubi-' + session.address.slice(0, 8) + '.png'
+  a.download = 'kallubi-' + qa.slice(0, 8) + '.png'
   a.click()
 }
 
@@ -844,7 +923,7 @@ function renderHistList(list){
     box.textContent = ''
     for (let i = 0; i < list.length; i++) {
       const h = list[i]
-      const txUrl = network === 'main' ? ('https://whatsonchain.com/tx/'+h.txid) : ('https://test.whatsonchain.com/tx/'+h.txid)
+      const txUrl = KH.txUrl(network, h.txid)
       const div = document.createElement('div'); div.className = 'hist-item'
       div.appendChild(txIcon(!h.height))
       const mainCol = document.createElement('div'); mainCol.className = 'hmain'
@@ -871,7 +950,7 @@ function txIcon(pending){
   d.appendChild(svgIcon(pending ? 'i-clock' : 'i-tx')); return d
 }
 function txWhen(h){
-  const loc = lang==='de' ? 'de-DE' : 'en-GB'
+  const loc = KH.dateLocale(lang)
   if (!h.height) return t('unconfirmed')
   let s = h.time ? new Date(h.time*1000).toLocaleString(loc) : ''
   return (s ? s + ' · ' : '') + t('block') + ' ' + h.height
@@ -899,6 +978,7 @@ async function loadRecentTx(){
   try {
     const list = await api.history({ limit: 5 })
     lastRecentAt = Date.now(); recentRetryN = 0
+    if (session) setStatus(true, lastPriceOk)
     renderRecentList(list)
   } catch(e){
     var msg = errMsg(e)
@@ -915,7 +995,7 @@ function renderRecentList(list){
   {
     box.textContent = ''
     list.slice(0, 5).forEach(function(h){
-      const txUrl = network === 'main' ? ('https://whatsonchain.com/tx/'+h.txid) : ('https://test.whatsonchain.com/tx/'+h.txid)
+      const txUrl = KH.txUrl(network, h.txid)
       const row = document.createElement('div'); row.className = 'tx'
       row.appendChild(txIcon(!h.height))
       const mid = document.createElement('div')
@@ -938,7 +1018,7 @@ async function renderLocks(){
   if (!list.length){ box.textContent = t('noLocks'); return }
   box.textContent = ''
   const now = Math.floor(Date.now()/1000)
-  const loc = lang === 'de' ? 'de-DE' : 'en-GB'
+  const loc = KH.dateLocale(lang)
   list.forEach(function(l){
     const div = document.createElement('div'); div.className = 'hist-item'
     const left = Math.max(0, Number(l.lockUnix)-now)
@@ -963,7 +1043,7 @@ async function doBroadcast(prepareId, recipients, summary, password){
   window.__lastVia = r.via || ''
 
   recipients.forEach(function(x){ saveRecent(x.address) })
-  const txUrl = network === 'main' ? ('https://whatsonchain.com/tx/'+r.txid) : ('https://test.whatsonchain.com/tx/'+r.txid)
+  const txUrl = KH.txUrl(network, r.txid)
   const wrap = document.getElementById('sendOk')
   wrap.className = 'ok flash'
   wrap.textContent = ''
@@ -975,6 +1055,7 @@ async function doBroadcast(prepareId, recipients, summary, password){
   wrap.appendChild(open); wrap.appendChild(cp)
   // r3: große Erfolgsanzeige (ui-r3.js); die Zeile oben bleibt als Rückfall
   if (typeof window.__r3ShowDone === 'function') { try { window.__r3ShowDone(r, recipients, summary || null) } catch (e) {} }
+  reloadTxLists(true) // 1.0.5: the sent tx shows up right away (local entry until the node lists it)
   refreshBalance().catch(function(){})
   return r
 }
@@ -987,15 +1068,14 @@ if (document.getElementById('nodeSource')) {
 }
 try { refreshNodeUi() } catch(e) {}
 const LANG_KEY = 'kallubi_lang_v1'
+var fundedN = 0 // 1.0.5: number of funded addresses (re-rendered on language change)
 function setLang(l){
-  lang = l === 'de' ? 'de' : 'en'
+  lang = (l === 'de' || (window.KL && KL.isLang(l))) ? l : 'en'
   try { localStorage.setItem(LANG_KEY, lang) } catch (e) {}
-  ;['btnDE','btnDE2','btnDE3'].forEach(function(id){ const b = document.getElementById(id); if (b) b.classList.toggle('active', lang === 'de') })
-  ;['btnEN','btnEN2','btnEN3'].forEach(function(id){ const b = document.getElementById(id); if (b) b.classList.toggle('active', lang === 'en') })
+  document.querySelectorAll('select.langSel').forEach(function(sl){ if (sl.value !== lang) sl.value = lang })
   applyI18n()
+  var hb = document.getElementById('hdListBox'); if (hb && session) hb.textContent = fundedN > 1 ? tf('funded', { n: fundedN }) : ''
 }
-;['btnDE','btnDE2','btnDE3'].forEach(function(id){ const b = document.getElementById(id); if (b) b.onclick = function(){ setLang('de') } })
-;['btnEN','btnEN2','btnEN3'].forEach(function(id){ const b = document.getElementById(id); if (b) b.onclick = function(){ setLang('en') } })
 document.getElementById('btnNetMain').onclick = function(){ setNetwork('main') }
 document.getElementById('btnNetTest').onclick = function(){ setNetwork('test') }
 document.getElementById('btnBackList').onclick = showPanelList
@@ -1102,7 +1182,7 @@ function updateSendSummary(exactPrep){
   const amtRaw = document.getElementById('sendAmt').value
   let amtRes = sendAmountOf(amtRaw, sendUnit)
   document.getElementById('sumTo').textContent = recips.length > 1
-    ? (recips.length + ' ' + (lang==='de' ? 'Empfänger' : 'recipients'))
+    ? (recips.length + ' ' + lx('inline.recipients', 'Empfänger', 'recipients'))
     : (addr ? (addr.length > 22 ? addr.slice(0, 10) + '…' + addr.slice(-8) : addr) : '—')
   const afterEl = document.getElementById('sumAfter')
   afterEl.classList.remove('bad')
@@ -1189,7 +1269,7 @@ document.getElementById('qrFile').onchange = async function(ev){
     const code = await api.decodeQr({ width: imageData.width, height: imageData.height, data: Array.from(imageData.data) })
     URL.revokeObjectURL(url)
     if (!code || !code.data) {
-      document.getElementById('sendErr').textContent = lang==='de'?'Kein QR erkannt':'No QR found'
+      document.getElementById('sendErr').textContent = lx('inline.noQr', 'Kein QR erkannt', 'No QR found')
       return
     }
     document.getElementById('sendAddr').value = code.data.trim()
@@ -1332,6 +1412,7 @@ document.getElementById('btnUnlock').onclick = async function(){
   try {
     if (!selectedId) throw new Error(t('pickWallet'))
     session = await api.unlockWallet({ id: selectedId, password: document.getElementById('pwUnlock').value, network: network })
+    beginBalanceSession(); // N7: neue Sitzung lädt selbst, auch wenn ein alter Ladevorgang noch läuft
     await UD.onUnlock(session.network, session.address, session.id) // r7: verschlüsselte Nutzerdaten laden (+ einmalige sichere Übernahme alter Klartext-Daten)
     document.getElementById('viewLock').classList.add('hidden')
     document.getElementById('viewApp').classList.remove('hidden')
@@ -1341,7 +1422,9 @@ document.getElementById('btnUnlock').onclick = async function(){
     document.getElementById('chipAddr').textContent = session.address ? session.address.slice(0, 6) + '…' + session.address.slice(-4) : '—'
     if (typeof window.__r5OnUnlock === 'function') window.__r5OnUnlock()
     showAppPage('overview'); showAddrPath()
+    loadRecvCur()
     let apiOk = false, priceOk = false
+    setStatus(false, false, true)
     // Nachtrag 9: Verlauf startet gleich mit (nicht erst nach dem Saldo) – alle Anfragen laufen durch den gemeinsamen WoC-Takt im Hauptprozess
     setTimeout(function(){ loadRecentTx() }, 300)
     try { await loadPrice(); priceOk = true; apiOk = true } catch(e){ document.getElementById('priceBox').textContent = network === 'main' ? '—' : t('testNoFiat') } // Nachtrag 8: Testnet offline zeigt „Testnet – kein Kurs“ statt „—“
@@ -1398,8 +1481,8 @@ document.getElementById('btnHideBal').onclick = function(){
 document.getElementById('ovSend').onclick = function(){ showAppPage('send') }
 document.getElementById('ovRecv').onclick = function(){ showAppPage('receive') }
 document.getElementById('ovAllTx').onclick = function(){ showAppPage('history') }
-document.getElementById('btnCopyAddr').onclick = function(){ if(session) copyText(session.address, this) }
-document.getElementById('btnCopyAddrOverview').onclick = function(){ if(session) copyText(session.address, this) }
+document.getElementById('btnCopyAddr').onclick = function(){ if(session) copyText(recvAddress(), this) }
+document.getElementById('btnCopyAddrOverview').onclick = function(){ if(session) copyText(recvAddress(), this) }
 document.getElementById('btnExportQr').onclick = exportQrPng
 document.getElementById('btnExportQr2').onclick = exportQrPng
 document.getElementById('btnHistRefresh').onclick = loadHistory
@@ -1464,21 +1547,22 @@ document.getElementById('btnSend').onclick = async function(){
 function openSendConfirm(prep, swap){
     pendingSend = { prepareId: prep.prepareId, recipients: prep.recipients, summary: { amount: prep.amount, fee: prep.fee, total: prep.total }, swapId: swap ? swap.id : null }
     const de = lang === 'de'
-    document.getElementById('sendModalTitle').textContent = de ? 'Senden bestätigen' : 'Confirm send'
+    const cx = function (key, d, e) { return lx(key, d, e) }
+    document.getElementById('sendModalTitle').textContent = cx('sendConfirm.title', 'Senden bestätigen', 'Confirm send')
     const body = document.getElementById('sendModalBody'); body.textContent = ''
     // r6: Netz-Abzeichen IMMER sichtbar (MAINNET = echtes Geld, rot/gold; TESTNET = grün) + Warnungen bei „alles senden“ / großem Betrag
     const badges = document.getElementById('sendBadges'); badges.textContent = ''
     const nb = document.createElement('span'); nb.className = 'netBadge ' + (prep.network === 'main' ? 'main' : 'test')
-    nb.textContent = prep.network === 'main' ? (de ? 'MAINNET · echtes Geld' : 'MAINNET · real money') : (de ? 'TESTNET · Testgeld' : 'TESTNET · test coins')
+    nb.textContent = prep.network === 'main' ? cx('sendConfirm.netMain', 'MAINNET · echtes Geld', 'MAINNET · real money') : cx('sendConfirm.netTest', 'TESTNET · Testgeld', 'TESTNET · test coins')
     badges.appendChild(nb)
-    if (prep.sendAll) { const w = document.createElement('span'); w.className = 'warnBadge'; w.setAttribute('role', 'alert'); w.textContent = de ? '⚠ Du sendest dein GESAMTES Guthaben' : '⚠ You are sending your ENTIRE balance'; badges.appendChild(w) }
-    else if (prep.large) { const w = document.createElement('span'); w.className = 'warnBadge'; w.setAttribute('role', 'alert'); w.textContent = de ? '⚠ Großer Betrag – Adresse doppelt prüfen' : '⚠ Large amount – double-check the address'; badges.appendChild(w) }
+    if (prep.sendAll) { const w = document.createElement('span'); w.className = 'warnBadge'; w.setAttribute('role', 'alert'); w.textContent = cx('sendConfirm.warnAll', '⚠ Du sendest dein GESAMTES Guthaben', '⚠ You are sending your ENTIRE balance'); badges.appendChild(w) }
+    else if (prep.large) { const w = document.createElement('span'); w.className = 'warnBadge'; w.setAttribute('role', 'alert'); w.textContent = cx('sendConfirm.warnLarge', '⚠ Großer Betrag – Adresse doppelt prüfen', '⚠ Large amount – double-check the address'); badges.appendChild(w) }
     // Launch-Fix 9.12.2026: Hinweis bei auffaellig hoher Gebuehr (gleiche Schwellen/Texte wie Android); nur Hinweis, Senden-Knopf bleibt
     const fw = KH.feeWarning(prep.fee, prep.amount)
     if (fw !== 'none') { const w = document.createElement('span'); w.className = 'warnBadge feeWarnBadge' + (fw === 'high' ? '' : ' strong'); w.id = 'sendFeeWarn'; w.setAttribute('role', 'alert'); w.textContent = '⚠ ' + KH.feeWarningText(fw, lang); badges.appendChild(w) }
     if (swap) sumLine(body, 'Swap', swap.label, 'nb').style.fontWeight = '700'
     prep.recipients.forEach(function(r, i){
-      const line = sumLine(body, (de ? 'Empfänger ' : 'Recipient ') + (i+1), '')
+      const line = sumLine(body, cx('sendConfirm.recipientN', 'Empfänger ', 'Recipient ') + (i+1), '')
       // r6: VOLLE Adresse in 4er-Gruppen, Anfang und Ende hervorgehoben (gegen Adress-Vertauschung)
       const v = line.lastChild; v.className = 'sumAddr'; v.textContent = ''
       const groups = KH.addrGroups(r.address)
@@ -1486,22 +1570,24 @@ function openSendConfirm(prep, swap){
         const sp = document.createElement('span'); sp.className = 'grp' + ((gi === 0 || gi === groups.length - 1) ? ' edge' : ''); sp.textContent = g; v.appendChild(sp)
       })
       v.setAttribute('aria-label', r.address)
-      sumLine(body, de ? '  Betrag' : '  Amount', fmtBsv(r.satoshis) + ' (' + fmtSats(r.satoshis) + ')')
+      sumLine(body, cx('sendConfirm.amount', '  Betrag', '  Amount'), fmtBsv(r.satoshis) + ' (' + fmtSats(r.satoshis) + ')')
     })
-    sumLine(body, de ? 'Betrag gesamt' : 'Total amount', fmtSats(prep.amount))
+    sumLine(body, cx('sendConfirm.totalAmount', 'Betrag gesamt', 'Total amount'), fmtSats(prep.amount))
     // r5 (#27): Satz lokal formatiert, Größe nur im Erweitert-Modus
-    sumLine(body, de ? 'Netzwerkgebühr' : 'Network fee', withFiat(prep.fee) + (isAdvanced() ? ' · ' + KH.formatNum(prep.size, lang, 0) + ' Bytes · ' + KH.formatNum(prep.feeRate, lang, 1) + ' sat/kB' : ''), 'nb')
-    sumLine(body, de ? 'SUMME (wird abgebucht)' : 'TOTAL (debited)', fmtSats(prep.total) + ' (' + fmtBsv(prep.total) + (fmtFiat(prep.total) ? ' ≈\u00a0' + fmtFiat(prep.total).replace(/ /g, '\u00a0') : '') + ')', 'nb').style.fontWeight = '700'
+    sumLine(body, cx('sendConfirm.networkFee', 'Netzwerkgebühr', 'Network fee'), withFiat(prep.fee) + (isAdvanced() ? ' · ' + KH.formatNum(prep.size, lang, 0) + ' Bytes · ' + KH.formatNum(prep.feeRate, lang, 1) + ' sat/kB' : ''), 'nb')
+    sumLine(body, cx('sendConfirm.totalDebited', 'SUMME (wird abgebucht)', 'TOTAL (debited)'), fmtSats(prep.total) + ' (' + fmtBsv(prep.total) + (fmtFiat(prep.total) ? ' ≈\u00a0' + fmtFiat(prep.total).replace(/ /g, '\u00a0') : '') + ')', 'nb').style.fontWeight = '700'
     if (prep.change > 0) {
-      const cl = sumLine(body, prep.changeFresh ? (de ? 'Wechselgeld zurück (neue eigene Adresse)' : 'Change back (new own address)') : (de ? 'Wechselgeld zurück' : 'Change back'), '', 'muted')
+      const cl = sumLine(body, prep.changeFresh ? cx('sendConfirm.changeFresh', 'Wechselgeld zurück (neue eigene Adresse)', 'Change back (new own address)') : cx('sendConfirm.change', 'Wechselgeld zurück', 'Change back'), '', 'muted')
       cl.lastChild.className = 'sumAddr'; cl.lastChild.textContent = fmtSats(prep.change) + ' → ' + prep.changeAddress // volle eigene Adresse
     }
-    if (isAdvanced()) sumLine(body, de ? 'Eingänge' : 'Inputs', String(prep.inputs) + ' UTXO', 'muted')
-    document.getElementById('sendChangeHint').textContent = de
+    if (isAdvanced()) sumLine(body, cx('sendConfirm.inputs', 'Eingänge', 'Inputs'), String(prep.inputs) + ' UTXO', 'muted')
+    document.getElementById('sendChangeHint').textContent = (lang === 'de' || !(window.KL && KL.isExtra(lang)))
+      ? (de
       ? 'Bitte Adresse(n) und Summe genau prüfen. Gültig ' + prep.expiresInSec + ' Sekunden. Nach „Bestätigen“ kann die Zahlung nicht zurückgeholt werden.'
-      : 'Check address(es) and total carefully. Valid for ' + prep.expiresInSec + ' seconds. Payments cannot be reversed.'
-    document.getElementById('sendYes').textContent = de ? 'Bestätigen & senden' : 'Confirm & send'
-    document.getElementById('sendNo').textContent = de ? 'Abbrechen' : 'Cancel'
+      : 'Check address(es) and total carefully. Valid for ' + prep.expiresInSec + ' seconds. Payments cannot be reversed.')
+      : cx('sendConfirm.hint', '', 'Check address(es) and total carefully. Valid for {sec} seconds. Payments cannot be reversed.').split('{sec}').join(String(prep.expiresInSec))
+    document.getElementById('sendYes').textContent = cx('sendConfirm.yes', 'Bestätigen & senden', 'Confirm & send')
+    document.getElementById('sendNo').textContent = cx('sendConfirm.cancel', 'Abbrechen', 'Cancel')
     document.getElementById('sendPw').value = ''; document.getElementById('sendPwErr').textContent = ''
     window.__r6SendFocusBack = document.activeElement
     document.getElementById('sendModal').classList.remove('hidden')
@@ -1642,13 +1728,23 @@ document.querySelectorAll('#navApp button[data-view]').forEach(function(b){
   b.onclick = function(){ showAppPage(b.dataset.view) }
 })
 
-try { lang = localStorage.getItem(LANG_KEY) === 'de' ? 'de' : 'en' } catch (e) {}
+try { var savedLang = localStorage.getItem(LANG_KEY); lang = (savedLang === 'de' || (window.KL && KL.isLang(savedLang))) ? savedLang : 'en' } catch (e) {}
+/* i18n-105: language pickers (12 languages, each in its own language) */
+;(function(){
+  if (!window.KL) return
+  document.querySelectorAll('select.langSel').forEach(function(sl){
+    sl.textContent = ''
+    KL.LANGS.forEach(function(code){ var o = document.createElement('option'); o.value = code; o.textContent = KL.NAMES[code]; o.lang = code; sl.appendChild(o) })
+    sl.value = lang
+    sl.onchange = function(){ setLang(sl.value) }
+  })
+})()
 setLang(lang)
 setNetwork('main')
 showPanelList()
 renderWalletList()
 updateUnlockBtn()
-setStatus(false, false)
+setStatus(false, false, true)
 if (!localStorage.getItem(DISC_KEY)) document.getElementById('discModal').classList.remove('hidden')
 
 // K-12: solange in USD/EUR eingegeben wird, den Kurs frisch halten (höchstens 1× pro Minute; ohne Kurs → klare Meldung statt alter Zahl)

@@ -9,7 +9,7 @@
  * Der Build bricht ab (Exit 1; Aufruf aus scripts/after-pack.cjs), wenn
  *  1. eine Datei im Paket steht, die NICHT auf der Positivliste (package.json → build.files) steht
  *     (node_modules = nur Produktions-Abhängigkeiten, die electron-builder selbst hinzufügt),
- *  2. unabhängig davon ein verbotener Name vorkommt: *.enc*, *seed* (außer wallet-seedcheck.cjs), wallet*.json, .env*,
+ *  2. zusätzlich ein verbotener Name vorkommt: *.enc*, *seed* (außer wallet-seedcheck.cjs), wallet*.json, .env*,
  *     Schlüssel-/Keystore-Dateien, *.bak*, *.mjs, step*, apply-sweep*, test-core*, Tests/Skripte/Screens,
  *  3. der INHALT verdächtig ist: verschlüsselter Wallet-Blob (salt+iv+tag, auch unter fremdem Namen), WIF-Schlüssel, PEM-Schlüssel,
  *  4. hd-boot.js (wird von index.html geladen und ist erlaubt) mehr kann als die kleine Anzeige-Hilfe von 1.0.4
@@ -19,7 +19,7 @@
 const fs = require('fs')
 const path = require('path')
 
-// ---------- asar lesen (eigener, kleiner Parser: unabhängig vom Werkzeug, das die Datei gebaut hat) ----------
+// ---------- asar lesen (eigener, kleiner Parser: getrennt vom Werkzeug, das die Datei gebaut hat) ----------
 function readAsarHeader (buf) {
   if (buf.length < 16 || buf.readUInt32LE(0) !== 4) throw new Error('keine gültige asar-Datei')
   const jsonLen = buf.readUInt32LE(12)

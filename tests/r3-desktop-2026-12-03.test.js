@@ -24,7 +24,7 @@ test('Punkt 10: limitAmountInput – BSV 8, USD/EUR 2, sats ganz; Einfügen, Kom
   assert.equal(L(',5', 8, ''), '0,5')
   assert.equal(L('1,2,', 8, '1,2'), '1,2')                      // zweiter Trenner getippt → ignoriert
   assert.equal(L('1.234,56', 2, ''), '1.234,56')                // eingefügt, mehrdeutig → bleibt, Prüfung meldet Fehler
-  assert.equal(KH.parseAmount('1.234,56', 'eur', 0.9).ok, false)
+  assert.equal(KH.parseAmount('1.234,56', 'eur', 0.9).ok, true) // i18n-105: Punkt und Komma zusammen = eindeutig (1.234,56)
   assert.equal(L('12.', 0, '12'), '12')                         // sats: getippter Trenner ignoriert
   assert.equal(L('12.5', 0, ''), '12.5')                        // sats eingefügt → Prüfung „nur ganze Zahlen“
   assert.equal(KH.parseAmount('12.5', 'sats', null).err, 'satsInt')
@@ -129,11 +129,11 @@ test('Punkt 11/12: Rückerstattungs-Hinweis, eigene Meldung bei BSV-Adresse, Wer
   assert.match(r4, /'≈ ' \+ \[usd, own\]\.filter\(Boolean\)\.join\(' · '\)/)
 })
 
-test('Punkt 13: Offline-Signer im Mainnet AUS ohne Schalter, AN nur mit KALLUBI_OFFLINE_MAINNET=1 (und Protokoll-Freigabe)', () => {
+test('Punkt 13: Offline-Signer im Mainnet ab 1.0.5 AN per Bau-Konstante (und Protokoll-Freigabe); Umgebung ohne Wirkung auf den Wert', () => {
   const code = "const w=require('./wallet-offline.cjs');let a,b;try{w.walletNetOf('mainnet');a='ok'}catch(e){a=e.code}try{b=w.walletNetOf('testnet')}catch(e){b=e.code}process.stdout.write(JSON.stringify([w.mainnetAllowed(),a,b]))"
   const run = function (env) { return JSON.parse(cp.execFileSync(process.execPath, ['-e', code], { cwd: path.join(__dirname, '..'), env: Object.assign({}, process.env, { KALLUBI_OFFLINE_MAINNET: '' }, env) }).toString()) }
-  assert.deepEqual(run({}), [false, 'MAINNET_REFUSED', 'test'])
-  assert.deepEqual(run({ KALLUBI_OFFLINE_MAINNET: 'true' }), [false, 'MAINNET_REFUSED', 'test'])
+  assert.deepEqual(run({}), [true, 'ok', 'test'])
+  assert.deepEqual(run({ KALLUBI_OFFLINE_MAINNET: 'true' }), [true, 'ok', 'test'])
   assert.deepEqual(run({ KALLUBI_OFFLINE_MAINNET: '1' }), [true, 'ok', 'test'])
   // Haftungshinweis je Netz
   assert.match(R('wallet-offline.cjs'), /DISCLAIMER_KEY \+ \(walletNet === 'main' \? '\.main' : ''\)/)

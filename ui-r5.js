@@ -10,7 +10,7 @@
   Object.assign(I18N.de, {
     welcome: 'Willkommen bei Kallubi Wallet',
     startImportHint: 'Wähle eine aus Kallubi Wallet exportierte Sicherungsdatei (.json). Nach Klick auf „Datei wählen & importieren“ öffnet sich ein Dateidialog. Du brauchst das Passwort dieser Wallet.',
-    discText: 'Die Kallubi Wallet ist Open-Source-Software. Dies ist eine Beta-Version und wird dir so bereitgestellt, wie sie ist. Es geht um echtes Geld, deshalb lies bitte einmal diese Punkte. Sie ist nicht mit der BSV Association verbunden. Nichts in dieser App ist eine Finanz-, Rechts- oder Steuerberatung.\n\n1. Wie besehen, keine Gewährleistung\nDie App wird „wie besehen“ ohne jede Gewährleistung bereitgestellt. Fehler sind möglich. Die Nutzung erfolgt ausschließlich auf eigenes Risiko. Soweit gesetzlich zulässig, haftet der Autor nicht für Verluste, auch nicht für verlorene, gestohlene oder nicht erreichbare Coins.\n\n2. Du hast die Schlüssel\nKallubi verwahrt nichts für dich (non-custodial). Deine Seed-Wörter und Schlüssel bleiben auf deinem Computer. Kallubi hat nie Zugriff auf deine Schlüssel oder dein Guthaben und kann nichts wiederherstellen, rückgängig machen oder sperren.\n\n3. Dein Seed liegt in deiner Verantwortung\nDu allein bist für deine Seed-Wörter und dein Backup verantwortlich. Verlierst du sie und deinen Computer, sind die Coins endgültig weg. Gib sie niemandem weiter. Kallubi fragt nie danach.\n\n4. Transaktionen sind endgültig\nPrüfe vor jedem Senden Adresse und Betrag. Netzwerkgebühren gehen an die Miner und werden nicht erstattet.\n\n5. Spar-Tresor gilt nur in der App\nDie Sperre des Spar-Tresors gilt nur in dieser App. Sie ist keine Sperre auf der Blockchain. Gibst du deine Seed-Wörter in einer anderen Wallet ein oder installierst die App neu, sind die Coins sofort ausgebbar.\n\n6. Tauschen läuft über Drittanbieter\nKauf und Verkauf von BSV übernehmen Drittanbieter (ChangeNOW für den Kauf, wo angeboten Exolix für den Verkauf), nicht Kallubi. Es gelten deren Bedingungen, Kurse, Gebühren, Limits, Wartezeiten sowie Identitäts- und Geldwäsche-Prüfungen (AML). Sie können eine Transaktion zurückhalten oder ablehnen. Für ihren Dienst sind allein sie verantwortlich. Kallubi leitet nur deine Anfrage weiter und ist nicht Partei des Geschäfts.\n\n7. Kurse sind Schätzungen\nFiat-Werte (EUR/USD) sind nur eine Schätzung aus einer öffentlichen Preisquelle und können falsch oder verspätet sein.\n\n8. Beta-Software\nDiese Version ist eine Beta. Beginne mit kleinen Beträgen und teste Wiederherstellen und Senden, bevor du ihr mehr anvertraust.',
+    discText: 'Die Kallubi Wallet ist Open-Source-Software. Dies ist eine Beta-Version und wird dir so bereitgestellt, wie sie ist. Es geht um echtes Geld, deshalb lies bitte einmal diese Punkte. Nichts in dieser App ist eine Finanz-, Rechts- oder Steuerberatung.\n\n1. Wie besehen, keine Gewährleistung\nDie App wird „wie besehen“ ohne jede Gewährleistung bereitgestellt. Fehler sind möglich. Die Nutzung erfolgt ausschließlich auf eigenes Risiko. Soweit gesetzlich zulässig, haftet der Autor nicht für Verluste, auch nicht für verlorene, gestohlene oder nicht erreichbare Coins.\n\n2. Du hast die Schlüssel\nKallubi verwahrt nichts für dich (non-custodial). Deine Seed-Wörter und Schlüssel bleiben auf deinem Computer. Kallubi hat nie Zugriff auf deine Schlüssel oder dein Guthaben und kann nichts wiederherstellen, rückgängig machen oder sperren.\n\n3. Dein Seed liegt in deiner Verantwortung\nDu allein bist für deine Seed-Wörter und dein Backup verantwortlich. Verlierst du sie und deinen Computer, sind die Coins endgültig weg. Gib sie niemandem weiter. Kallubi fragt nie danach.\n\n4. Transaktionen sind endgültig\nPrüfe vor jedem Senden Adresse und Betrag. Netzwerkgebühren gehen an die Miner und werden nicht erstattet.\n\n5. Spar-Tresor gilt nur in der App\nDie Sperre des Spar-Tresors gilt nur in dieser App. Sie ist keine Sperre auf der Blockchain. Gibst du deine Seed-Wörter in einer anderen Wallet ein oder installierst die App neu, sind die Coins sofort ausgebbar.\n\n6. Tauschen läuft über Drittanbieter\nKauf und Verkauf von BSV übernehmen Drittanbieter (ChangeNOW für den Kauf, wo angeboten Exolix für den Verkauf), nicht Kallubi. Es gelten deren Bedingungen, Kurse, Gebühren, Limits, Wartezeiten sowie Identitäts- und Geldwäsche-Prüfungen (AML). Sie können eine Transaktion zurückhalten oder ablehnen. Für ihren Dienst sind allein sie verantwortlich. Kallubi leitet nur deine Anfrage weiter und ist nicht Partei des Geschäfts.\n\n7. Kurse sind Schätzungen\nFiat-Werte (EUR/USD) sind nur eine Schätzung aus einer öffentlichen Preisquelle und können falsch oder verspätet sein.\n\n8. Beta-Software\nDiese Version ist eine Beta. Beginne mit kleinen Beträgen und teste Wiederherstellen und Senden, bevor du ihr mehr anvertraust.',
     discScrollHint: 'Bitte nach unten scrollen',
     choiceSeedD: 'Mit deinen 12–24 Wörtern wiederherstellen. Wir suchen deine Wallet automatisch auf allen bekannten Pfaden.',
     timelock: 'Spar-Tresor', tlSub: 'Wichtig: Der Tresor gilt NUR in dieser App – keine Sperre auf der Blockchain. Wer deine Seed-Wörter in einer anderen Wallet eingibt oder die App neu installiert, kann das Geld sofort ausgeben. Er schützt dich vor dir selbst, nicht vor Dritten mit Zugriff auf die Seed-Wörter.',
@@ -30,7 +30,7 @@
     addrOtherNet: 'Diese Adresse gehört zum anderen Netz (Mainnet/Testnet).',
     addrP2sh: 'Adressen mit „3…“ (P2SH) gibt es bei BSV nicht – bitte eine normale BSV-Adresse (beginnt mit 1) verwenden.',
     addrForeign: 'Das ist keine BSV-Adresse (sieht nach {c} aus) – bitte eine BSV-Adresse eingeben.',
-    amtErr_empty: 'Bitte Betrag eingeben.', amtErr_format: 'Betrag ungültig – nur Ziffern und ein Komma.',
+    amtErr_empty: 'Bitte Betrag eingeben.', amtErr_format: 'Betrag ungültig – nur Ziffern und ein Komma.', amtErr_ambiguous: 'Betrag nicht eindeutig – „1.000“ kann 1 oder 1000 bedeuten. Bitte ohne Tausendertrenner schreiben, z. B. 1000 oder 1,5.',
     amtErr_satsInt: 'Bei sats nur ganze Zahlen (keine Kommastellen).', amtErr_decimals: 'Zu viele Nachkommastellen (BSV höchstens 8, USD/EUR höchstens 2).',
     amtErr_dust: 'Mindestens 55 sats (BSV-Untergrenze). Kleinere Beträge sendet die Wallet nicht.', amtErr_priceOld: 'Der Kurs ist veraltet – er wird neu geladen. Bitte kurz warten oder den Betrag in sats oder BSV eingeben.',
     amtErr_zero: 'Der Betrag muss größer als 0 sein.', amtErr_price: 'Kein bestätigter Kurs – Betrag in sats oder BSV eingeben.', amtErr_tooBig: 'Betrag zu groß.',
@@ -43,6 +43,7 @@
     unclearExplorer: 'Im Explorer prüfen', unclearCopy: 'TXID kopieren',
     histSub: 'Alle Adressen dieser Wallet · neueste zuerst', histMore: 'Mehr laden', histIn: 'Empfangen', histOut: 'Gesendet', histSelf: 'An eigene Adresse',
     histFee: 'Gebühr {f}', histNoAmt: 'Betrag nicht verfügbar', histLoading: 'Betrag wird geladen …', histExplorer: 'Explorer', histMax: 'Mehr als 500 Einträge: bitte im Explorer ansehen.',
+    histAll: 'Alle', histFIn: 'Eingang', histFOut: 'Ausgang', histRange: 'Von / Bis', histCsv: 'CSV exportieren', histCsvSaved: 'CSV gespeichert ({n} Einträge)', histNoMatch: 'Keine Transaktionen für diese Auswahl.', histCsvBusy: 'Beträge werden geladen …',
     tlHoursErr: 'Stunden: bitte eine ganze Zahl von 1 bis 87.600 eingeben.', tlDate: 'Eigenes Datum (TT.MM.JJJJ)', tlTime: 'Uhrzeit (HH:MM, optional)', tlDateHint: 'Mit eigenem Datum zählt das Stunden-Feld nicht.', tlDateErr: 'Bitte Datum und Uhrzeit wählen, die mindestens eine Minute und höchstens 10 Jahre in der Zukunft liegen.', tlNoBalance: 'Saldo noch nicht geladen – bitte kurz warten bzw. „Aktualisieren“.',
     tlTooMuch: 'So viel ist nicht verfügbar (höchstens {n}).', tlLeft: 'noch {t}', tlReady: 'jetzt einlösbar', tlUntil: 'bis {d}',
     autoHint: 'Minuten (1–60) · sperrt nach so langer Inaktivität', autoLockSaved: 'Automatisch sperren nach {m} Min. – gespeichert.',
@@ -57,7 +58,7 @@
   Object.assign(I18N.en, {
     welcome: 'Welcome to Kallubi Wallet',
     startImportHint: 'Choose a backup file (.json) exported from Kallubi Wallet. A file dialog opens after you click “Choose file & import”. You need the password of that wallet.',
-    discText: 'Kallubi Wallet is open-source software. It is a beta release and is provided to you as it is. Real money is at stake, so please read these points once. It is not affiliated with the BSV Association. Nothing in this app is financial, legal or tax advice.\n\n1. As is, no warranty\nThe app is provided "as is", without any warranty. Bugs are possible. Use it entirely at your own risk. To the extent the law allows, the author is not liable for losses, including lost, stolen or unreachable coins.\n\n2. You hold the keys\nKallubi is non-custodial. Your seed words and keys stay on your computer. Kallubi never has access to your keys or your funds and cannot recover, reverse or freeze anything.\n\n3. Your seed is your responsibility\nYou alone are responsible for your seed words and your backup. If you lose them and your computer, the coins are gone for good. Never share them with anyone, and Kallubi will never ask for them.\n\n4. Transactions cannot be undone\nCheck the address and amount before every send. Network fees are paid to miners and are not refundable.\n\n5. Savings vault is app-only\nThe savings vault lock works only inside this app. It is not a lock on the blockchain. If you restore your seed words in another wallet or reinstall the app, the coins can be spent right away.\n\n6. Swaps are third-party services\nBuying or selling BSV is done by third-party services (ChangeNOW for buying, and where offered, Exolix for selling), not by Kallubi. Their terms, rates, fees, limits, delays and identity or anti-money-laundering (AML) checks apply, and they may hold or refuse a transaction. They are solely responsible for their service. Kallubi only passes your request on and is not a party to the trade.\n\n7. Prices are estimates\nFiat values (EUR/USD) are only an estimate from a public price source and may be wrong or delayed.\n\n8. Beta software\nThis version is a beta. Start with small amounts and test restore and send before you trust it with more.',
+    discText: 'Kallubi Wallet is open-source software. It is a beta release and is provided to you as it is. Real money is at stake, so please read these points once. Nothing in this app is financial, legal or tax advice.\n\n1. As is, no warranty\nThe app is provided "as is", without any warranty. Bugs are possible. Use it entirely at your own risk. To the extent the law allows, the author is not liable for losses, including lost, stolen or unreachable coins.\n\n2. You hold the keys\nKallubi is non-custodial. Your seed words and keys stay on your computer. Kallubi never has access to your keys or your funds and cannot recover, reverse or freeze anything.\n\n3. Your seed is your responsibility\nYou alone are responsible for your seed words and your backup. If you lose them and your computer, the coins are gone for good. Never share them with anyone, and Kallubi will never ask for them.\n\n4. Transactions cannot be undone\nCheck the address and amount before every send. Network fees are paid to miners and are not refundable.\n\n5. Savings vault is app-only\nThe savings vault lock works only inside this app. It is not a lock on the blockchain. If you restore your seed words in another wallet or reinstall the app, the coins can be spent right away.\n\n6. Swaps are third-party services\nBuying or selling BSV is done by third-party services (ChangeNOW for buying, and where offered, Exolix for selling), not by Kallubi. Their terms, rates, fees, limits, delays and identity or anti-money-laundering (AML) checks apply, and they may hold or refuse a transaction. They are solely responsible for their service. Kallubi only passes your request on and is not a party to the trade.\n\n7. Prices are estimates\nFiat values (EUR/USD) are only an estimate from a public price source and may be wrong or delayed.\n\n8. Beta software\nThis version is a beta. Start with small amounts and test restore and send before you trust it with more.',
     discScrollHint: 'Please scroll down',
     choiceSeedD: 'Restore with your 12–24 words. We search your wallet automatically on all known paths.',
     timelock: 'Savings vault', tlSub: 'Important: the vault works ONLY inside this app – it is not a lock on the blockchain. Anyone who enters your seed words in another wallet or reinstalls the app can spend the money right away. It protects you from yourself, not from third parties who have your seed words.',
@@ -77,7 +78,7 @@
     addrOtherNet: 'This address belongs to the other network (Mainnet/Testnet).',
     addrP2sh: 'Addresses starting with “3…” (P2SH) are not used on BSV – please use a normal BSV address (starts with 1).',
     addrForeign: 'This is not a BSV address (looks like {c}) – please enter a BSV address.',
-    amtErr_empty: 'Please enter an amount.', amtErr_format: 'Invalid amount – digits and one decimal point only.',
+    amtErr_empty: 'Please enter an amount.', amtErr_format: 'Invalid amount – digits and one decimal point only.', amtErr_ambiguous: 'Amount not clear – “1.000” can mean 1 or 1000. Please write it without a thousands separator, e.g. 1000 or 1.5.',
     amtErr_satsInt: 'sats must be whole numbers (no decimals).', amtErr_decimals: 'Too many decimals (BSV max. 8, USD/EUR max. 2).',
     amtErr_dust: 'At least 55 sats (BSV minimum). The wallet does not send smaller amounts.', amtErr_priceOld: 'The price is out of date – it is being reloaded. Please wait a moment or enter the amount in sats or BSV.',
     amtErr_zero: 'The amount must be greater than 0.', amtErr_price: 'No confirmed price – enter the amount in sats or BSV.', amtErr_tooBig: 'Amount too large.',
@@ -90,6 +91,7 @@
     unclearExplorer: 'Check in explorer', unclearCopy: 'Copy TXID',
     histSub: 'All addresses of this wallet · newest first', histMore: 'Load more', histIn: 'Received', histOut: 'Sent', histSelf: 'To own address',
     histFee: 'Fee {f}', histNoAmt: 'Amount not available', histLoading: 'Loading amount …', histExplorer: 'Explorer', histMax: 'More than 500 entries: please use the explorer.',
+    histAll: 'All', histFIn: 'In', histFOut: 'Out', histRange: 'From / to', histCsv: 'Export CSV', histCsvSaved: 'CSV saved ({n} entries)', histNoMatch: 'No transactions for this selection.', histCsvBusy: 'Loading amounts …',
     tlHoursErr: 'Hours: please enter a whole number from 1 to 87,600.', tlDate: 'Own date (DD.MM.YYYY)', tlTime: 'Time (HH:MM, optional)', tlDateHint: 'With an own date, the hours field is ignored.', tlDateErr: 'Please pick a date and time between one minute and 10 years in the future.', tlNoBalance: 'Balance not loaded yet – please wait or press “Refresh”.',
     tlTooMuch: 'That much is not available (max. {n}).', tlLeft: '{t} left', tlReady: 'unlockable now', tlUntil: 'until {d}',
     autoHint: 'minutes (1–60) · locks after this much inactivity', autoLockSaved: 'Auto-lock after {m} min – saved.',
@@ -169,6 +171,7 @@
     if (typeof pendingSend !== 'undefined') pendingSend = null
     stopConfirmTimer()
     histCache = new Map(); histLimit = 20
+    if (window.__r5HistFilterReset) window.__r5HistFilterReset()
     lastPrep = null
   }
   window.__r5OnLock = function () { clearSensitive(); stopLockTimer() }
@@ -237,7 +240,7 @@
   })
 
   /* ---------- #14: Senden – Abbruch / Status unklar ---------- */
-  function explorerTx (txid) { return (network === 'main' ? 'https://whatsonchain.com/tx/' : 'https://test.whatsonchain.com/tx/') + txid }
+  function explorerTx (txid) { return KH.txUrl(network === 'main' ? 'main' : 'test', txid) }
   window.__r5SendError = function (e) {
     var box = $('sendErr'); box.textContent = ''
     var msg = String((e && e.message) || e)
@@ -367,7 +370,8 @@
     var mid = el('div', compact ? '' : 'hmain')
     var title = el('div', compact ? 't' : 'htitle', titleOf(histCache.get(h.txid)))
     mid.appendChild(title)
-    mid.appendChild(el('div', compact ? 'd' : 'muted small', txWhen(h)))
+    var whenEl = el('div', compact ? 'd' : 'muted small', txWhen(withTime(h)))
+    mid.appendChild(whenEl)
     if (!compact) {
       var a = el('a', 'mono small txlink', (h.txid || '').slice(0, 16) + '…' + (h.txid || '').slice(-8)); a.href = '#'
       a.title = h.txid
@@ -383,7 +387,7 @@
       c.onclick = function () { copyText(h.txid, c, 'txid') }
       row.appendChild(c)
     }
-    if (!histCache.has(h.txid)) queueDetail(h.txid, function (d) { if (!histCache.has(h.txid)) histCache.set(h.txid, d); title.textContent = titleOf(d); amountView(amt, d) })
+    if (!histCache.has(h.txid)) queueDetail(h.txid, function (d) { if (!histCache.has(h.txid)) histCache.set(h.txid, d); title.textContent = titleOf(d); amountView(amt, d); whenEl.textContent = txWhen(withTime(h)) })
     return row
   }
   loadHistory = async function () { // eslint-disable-line no-global-assign
@@ -402,12 +406,128 @@
       setMsg(box, 'err', /429/.test(msg) ? t('rateLimit') : msg)
     }
   }
+  /* ---------- 1.0.5: Filter (Alle/Eingang/Ausgang, Von/Bis) + CSV-Export wie in der Android-Wallet ---------- */
+  var histFilter = { dir: 'all', from: '', to: '' }
+  function withTime (h) {
+    var d = histCache.get(h.txid)
+    return (!h.time && d && d.time) ? Object.assign({}, h, { time: d.time }) : h
+  }
+  function filterActive () { return histFilter.dir !== 'all' || !!histFilter.from || !!histFilter.to }
+  function detailP (txid) {
+    return new Promise(function (resolve) {
+      if (histCache.has(txid)) { resolve(histCache.get(txid)); return }
+      queueDetail(txid, function (d) { resolve(d || null) })
+    })
+  }
+  function passes (h) {
+    var d = histCache.get(h.txid)
+    var dir = d ? d.direction : 'unknown'
+    if (histFilter.dir === 'in' && dir !== 'in') return false
+    if (histFilter.dir === 'out' && dir !== 'out') return false
+    var time = (d && d.time) || h.time
+    if (!time) return !histFilter.from && !histFilter.to
+    var ms = time * 1000
+    var fromTs = histFilter.from ? Date.parse(histFilter.from + 'T00:00:00') : 0
+    var toTs = histFilter.to ? Date.parse(histFilter.to + 'T23:59:59') : 0
+    if (fromTs && ms < fromTs) return false
+    if (toTs && ms > toTs) return false
+    return true
+  }
+  function shownOf (list) { return filterActive() ? list.filter(passes) : list }
+  function allLoaded (list) { return list.every(function (h) { return histCache.has(h.txid) }) }
+  var histFill = 0
+  function fillDetails (list) {
+    var my = ++histFill
+    return Promise.all(list.map(function (h) { return detailP(h.txid) })).then(function () { return my === histFill })
+  }
+  function csvBsv (v) { return (v != null && Number.isSafeInteger(Number(v)) && Number(v) >= 0) ? (Number(v) / 1e8).toFixed(8) : '' }
+  function csvRow (h) {
+    var d = histCache.get(h.txid)
+    var time = (d && d.time) || h.time
+    return {
+      date: time ? new Date(time * 1000).toISOString() : '',
+      direction: d ? d.direction : 'unknown',
+      amount_bsv: d ? csvBsv(d.value) : '',
+      fee_bsv: d ? csvBsv(d.feeAny) : '',
+      change_bsv: d ? csvBsv(d.change) : '',
+      txid: h.txid,
+      height: Number(h.height) || 0
+    }
+  }
+  function buildHistTools () {
+    if ($('histTools')) return
+    var box = $('histBox'); if (!box || !box.parentNode) return
+    var card = el('div', 'card histTools'); card.id = 'histTools'
+    var seg = el('div', 'seg histSeg'); seg.id = 'histSeg'
+    ;[['all', 'histAll'], ['in', 'histFIn'], ['out', 'histFOut']].forEach(function (f) {
+      var b = el('button', f[0] === histFilter.dir ? 'active' : '', t(f[1])); b.type = 'button'
+      b.setAttribute('data-hf', f[0]); b.setAttribute('data-k', f[1])
+      b.onclick = function () {
+        histFilter.dir = f[0]
+        seg.querySelectorAll('button').forEach(function (x) { x.classList.toggle('active', x === b) })
+        if (lastHistList) renderHistList(lastHistList)
+      }
+      seg.appendChild(b)
+    })
+    card.appendChild(seg)
+    var lab = el('div', 'muted small histRangeL', t('histRange')); lab.id = 'histRangeL'
+    card.appendChild(lab)
+    var dates = el('div', 'histDates')
+    ;['from', 'to'].forEach(function (k) {
+      var inp = el('input', 'histDate'); inp.type = 'date'; inp.id = k === 'from' ? 'histFrom' : 'histTo'
+      inp.setAttribute('autocomplete', 'off'); inp.setAttribute('spellcheck', 'false')
+      inp.addEventListener('change', function () {
+        var v = inp.value
+        histFilter[k] = /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : ''
+        if (lastHistList) renderHistList(lastHistList)
+      })
+      dates.appendChild(inp)
+    })
+    card.appendChild(dates)
+    var csv = el('button', 'btn small histCsvBtn', t('histCsv')); csv.type = 'button'; csv.id = 'btnHistCsv'
+    var note = el('div', 'muted small'); note.id = 'histCsvNote'
+    csv.onclick = async function () {
+      var list = lastHistList || []
+      note.textContent = ''
+      csv.disabled = true
+      try {
+        if (!allLoaded(list)) { note.textContent = t('histCsvBusy'); await fillDetails(list) }
+        var rows = shownOf(list).map(csvRow)
+        var r = await api.exportHistoryCsv({ rows: rows })
+        note.textContent = (r && r.saved) ? tf('histCsvSaved', { n: rows.length }) : ''
+      } catch (e) { note.textContent = errMsg(e) } finally { csv.disabled = false }
+    }
+    card.appendChild(csv); card.appendChild(note)
+    box.parentNode.insertBefore(card, box)
+  }
+  window.__r5HistTexts = function () {
+    var tools = $('histTools'); if (!tools) return
+    tools.querySelectorAll('[data-k]').forEach(function (b) { b.textContent = t(b.getAttribute('data-k')) })
+    var l = $('histRangeL'); if (l) l.textContent = t('histRange')
+    var c = $('btnHistCsv'); if (c) c.textContent = t('histCsv')
+  }
+  window.__r5HistFilterReset = function () {
+    histFilter = { dir: 'all', from: '', to: '' }
+    var tools = $('histTools'); if (!tools) return
+    tools.querySelectorAll('[data-hf]').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-hf') === 'all') })
+    var f = $('histFrom'); if (f) f.value = ''
+    var g = $('histTo'); if (g) g.value = ''
+    var n = $('histCsvNote'); if (n) n.textContent = ''
+  }
   renderHistList = function (list) { // eslint-disable-line no-global-assign
     var box = $('histBox'); if (!box) return
+    buildHistTools()
     lastHistList = list
     if (!list.length) { setMsg(box, 'muted', t('noTx')); return }
     box.textContent = ''
-    list.forEach(function (h) { box.appendChild(txRow(h, false)) })
+    if (filterActive() && !allLoaded(list)) {
+      setMsg(box, 'muted', t('histCsvBusy'))
+      fillDetails(list).then(function (latest) { if (latest && lastHistList === list) renderHistList(list) })
+      return
+    }
+    var shown = shownOf(list)
+    if (!shown.length) box.appendChild(el('div', 'muted', t('histNoMatch')))
+    shown.forEach(function (h) { box.appendChild(txRow(h, false)) })
     if (list.length >= histLimit) {
       if (histLimit < 500) {
         var more = el('button', 'btn histMore', t('histMore')); more.type = 'button'
@@ -431,6 +551,7 @@
   function dur (s) {
     var d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60), x = s % 60
     var de = lang === 'de'
+    if (window.KL && KL.isExtra(lang)) return (d ? d + lx('dur.day', ' T. ', ' d ') : '') + h + lx('dur.hour', ' Std. ', ' h ') + m + lx('dur.min', ' Min. ', ' min ') + x + ' s'
     return (d ? d + (de ? ' T. ' : ' d ') : '') + h + (de ? ' Std. ' : ' h ') + m + (de ? ' Min. ' : ' min ') + x + ' s'
   }
   function tickLocks () {
@@ -449,7 +570,7 @@
     stopLockTimer(); lockRows = []
     if (!list.length) { box.textContent = ''; if (window.__r7Empty) box.appendChild(window.__r7Empty('vault')); else box.textContent = t('noLocks'); return }
     box.textContent = ''
-    var loc = lang === 'de' ? 'de-DE' : 'en-GB'
+    var loc = KH.dateLocale(lang)
     list.forEach(function (l) {
       var div = el('div', 'hist-item')
       var info = el('div', 'hmain')
@@ -479,6 +600,7 @@
   function langExtras () {
     var o = document.querySelector('#newPathPreset option[data-preset="handcash"]')
     if (o) o.textContent = "HandCash 1.x · m/0' " + t('handcashNote')
+    if (window.__r5HistTexts) window.__r5HistTexts()
     if (lastHistList && session) renderHistList(lastHistList)
     if (!$('pageTimelock').classList.contains('hidden') && lockRows.length) renderLocks()
     if (seedHideTimer) renderSeedTimer()

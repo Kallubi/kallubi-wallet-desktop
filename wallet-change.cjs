@@ -13,7 +13,7 @@
  *  3. Vor der Verwendung wird die gewählte Adresse noch einmal einzeln auf „nie benutzt“ geprüft (sonst nächster Index).
  *  4. Der Zähler wird nur ERHÖHT (nie gesenkt), nach einem Senden, das angekommen sein KÖNNTE (angenommen ODER unklar). Klar abgelehnt = kein Vorrücken.
  *  5. Beim Wiederherstellen findet die Gap-Suche (beide Ketten) alle benutzten Wechselgeld-Adressen → der Zähler ergibt sich aus der Kette.
- *  6. Die signierte TX wird vor dem Senden aus den Bytes neu gelesen; der Wechselgeld-Ausgang muss an die UNABHÄNGIG neu aus dem Seed
+ *  6. Die signierte TX wird vor dem Senden aus den Bytes neu gelesen; der Wechselgeld-Ausgang muss an die SEPARAT neu aus dem Seed
  *     abgeleitete Adresse gehen und darf nicht an einen Empfänger gehen.
  */
 const scan = require('./wallet-scan.cjs')

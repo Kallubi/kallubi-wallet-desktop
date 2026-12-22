@@ -76,7 +76,7 @@ test('r6: EN-Texte ohne deutsche Wörter/Umlaute, DE-Texte ohne englische Funkti
   const ENW = /\b(the|and|or|please|your|with|for|will|are|you|balance|check|error|backup|amount|locked|change)\b/i
   const badEn = Object.entries(I.en).filter(([k, v]) => DEW.test(String(v))).map(([k]) => k)
   assert.deepStrictEqual(badEn, [], 'Deutsch in EN: ' + badEn)
-  // Haftungstext = Android-Wortlaut („dein Backup“, Owner-OK Haftung 8.12.): „backup“ in lg3/discText erlaubt
+  // Haftungstext = Android-Wortlaut („dein Backup“, Karl-OK Haftung 8.12.): „backup“ in lg3/discText erlaubt
   const badDe = Object.entries(I.de).filter(([k, v]) => ENW.test(/^(lg3|discText)$/.test(k) ? String(v).replace(/\bBackup\b/g, 'Sicherung') : String(v))).map(([k]) => k)
   assert.deepStrictEqual(badDe, [], 'Englisch in DE: ' + badDe)
   const html = R('index.html').replace(/<!--[\s\S]*?-->/g, '').replace(/<(script|style)[\s\S]*?<\/\1>/g, '')

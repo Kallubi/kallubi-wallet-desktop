@@ -22,7 +22,7 @@
     swDirOut: 'BSV → andere Coin', swDirIn: 'Andere Coin → BSV', swCoin: 'Andere Coin',
     swAmtOut: 'Betrag, den du sendest (BSV)', swAmtIn: 'Betrag, den du sendest ({c})',
     swDest: 'Deine {c}-Adresse (dort bekommst du das Geld)', swRefundOwn: 'Rückerstattung (falls der Tausch scheitert): an deine eigene BSV-Adresse',
-    swPayout: 'Du bekommst BSV an (deine Wallet, fest eingestellt)', swRefund: 'Deine {c}-Adresse für eine Rückerstattung (Pflichtfeld)',
+    swPayout: 'Du bekommst BSV an (deine aktuelle Empfangsadresse)', swRefund: 'Deine {c}-Adresse für eine Rückerstattung (Pflichtfeld)',
     swAgree: 'Mir ist klar: {p} ist ein fremder Anbieter. Es gelten dessen Bedingungen (Identitätsprüfung KYC/AML ist möglich).',
     swCreate: 'Tausch anlegen', swQuoteBtn: 'Schätzung aktualisieren', swEstimate: 'SCHÄTZUNG',
     swRefundHint: 'Deine eigene {c}-Adresse ({n}{x}), von der du sendest. Nicht deine BSV-Adresse.', swRefundHintEx: ', z. B. beginnt mit {p}', swOr: 'oder',
@@ -67,7 +67,7 @@
     swDirOut: 'BSV → other coin', swDirIn: 'Other coin → BSV', swCoin: 'Other coin',
     swAmtOut: 'Amount you send (BSV)', swAmtIn: 'Amount you send ({c})',
     swDest: 'Your {c} address (you receive the money here)', swRefundOwn: 'Refund (if the swap fails): to your own BSV address',
-    swPayout: 'You receive BSV at (your wallet, fixed)', swRefund: 'Your {c} address for a refund (required)',
+    swPayout: 'You receive BSV at (your current receive address)', swRefund: 'Your {c} address for a refund (required)',
     swAgree: 'I understand that {p} is a third-party service and its terms apply (identity checks KYC/AML are possible).',
     swCreate: 'Create swap', swQuoteBtn: 'Update estimate', swEstimate: 'ESTIMATE',
     swRefundHint: 'Your own {c} address ({n}{x}) that you send from. Not your BSV address.', swRefundHintEx: ', e.g. starts with {p}', swOr: 'or',
@@ -147,9 +147,9 @@
   function unitOf (id) { return id === 'bsv' ? 'BSV' : coinLabel(coinById(id)) }
   function fmtNum (n, maxDec) {
     if (n == null || !isFinite(n)) return '—'
-    return Number(n).toLocaleString(lang === 'de' ? 'de-DE' : 'en-GB', { maximumFractionDigits: Math.min(maxDec || 8, 8) })
+    return Number(n).toLocaleString(KH.numLocale(lang), { numberingSystem: 'latn', maximumFractionDigits: Math.min(maxDec || 8, 8) })
   }
-  function amountStr () { return String($('swAmt').value || '').trim().replace(',', '.') }
+  function amountStr () { var m = KH.amountMachine($('swAmt').value); return m == null ? String($('swAmt').value || '').trim() : m }
   function amountOk (s, dec) { return /^\d{1,9}(\.\d{1,18})?$/.test(s) && Number(s) > 0 && (s.split('.')[1] || '').length <= dec }
   function bsvSats (s) { var p = s.split('.'); return Number(p[0]) * 1e8 + Number(((p[1] || '') + '00000000').slice(0, 8)) }
   function spendable () {
@@ -184,7 +184,7 @@
     setText('swTitle', sellOn ? t('swSwapTitle') : t('swBuyTitle')); setText('swSubT', sellOn ? t('swSub') : t('swBuyOnly'))
     setText('swThirdT', tf('swThird', { p: provName() })); setText('swThirdN', tf('swThirdNote', { p: provName() }))
     setText('swAgreeTxt', tf('swAgree', { p: provName() }))
-    setText('swInfo1', tf('swInfo1', { p: sellOn ? (lang === 'de' ? 'Kauf: ChangeNOW, Verkauf: Exolix' : 'buying: ChangeNOW, selling: Exolix') : 'ChangeNOW' }))
+    setText('swInfo1', tf('swInfo1', { p: sellOn ? lx('inline.swProviders', 'Kauf: ChangeNOW, Verkauf: Exolix', 'buying: ChangeNOW, selling: Exolix') : 'ChangeNOW' }))
     setText('swTermsTxt', provName() + ' · ' + t('swTerms'))
     setText('swOpenTxt', tf('swOpenP', { p: provName() }))
     setText('swAmtLbl', dir === 'out' ? t('swAmtOut') : tf('swAmtIn', { c: coinLabel(c) }))
@@ -192,7 +192,8 @@
     setText('swDestLbl', tf('swDest', { c: coinLabel(c) }))
     setText('swRefundLbl', tf('swRefund', { c: coinLabel(c) }))
     var own = session ? session.address : '—'
-    setText('swRefundOwn', own); setText('swPayoutOwn', own)
+    var pay = session && typeof recvAddress === 'function' ? (recvAddress() || own) : own // 1.0.5: buy pays out to the current receive address
+    setText('swRefundOwn', own); setText('swPayoutOwn', pay)
     $('swDest').placeholder = c.id === 'btc' ? 'bc1… / 1… / 3…' : (c.re === 'evm' ? '0x…' : (c.re === 'tron' ? 'T…' : ''))
     setText('swCoinNet', tf('swNet', { n: c.net }))
     show('swRefundMemo', dir === 'in' && c.memo); setText('swRefundMemoTxt', tf('swRefundMemoHint', { c: coinLabel(c) }))
@@ -272,7 +273,7 @@
     if (network !== 'main') return ''
     function f (rate, cur) {
       if (!(rate > 0)) return ''
-      return KH.formatFiat(sats / 1e8 * rate, cur, lang === 'de' ? 'DE' : 'EN') // Prüfer A5: wie Android formatFiat
+      return KH.formatFiat(sats / 1e8 * rate, cur, lang) // Prüfer A5: wie Android formatFiat
     }
     var usd = f(priceUsd, 'USD'), own = fiatCode() === 'EUR' ? f(priceEur, 'EUR') : ''
     return usd || own ? '≈ ' + [usd, own].filter(Boolean).join(' · ') : ''
@@ -402,7 +403,7 @@
       var l = document.createElement('div'); l.style.minWidth = '0'
       var a = document.createElement('div'); a.textContent = fmtNum(x.fromAmount, 8) + ' ' + unitOf(x.from) + ' → ' + unitOf(x.to) + (x.demo ? ' · DEMO' : '')
       var m2 = document.createElement('div'); m2.className = 'm'
-      m2.textContent = new Date(x.created).toLocaleString(lang === 'de' ? 'de-DE' : 'en-GB') + ' · ' + x.id
+      m2.textContent = new Date(x.created).toLocaleString(KH.dateLocale(lang)) + ' · ' + x.id
       l.appendChild(a); l.appendChild(m2)
       var r = document.createElement('div'); r.className = 'row'; r.style.gap = '8px'; r.style.flexWrap = 'nowrap'
       var bd = document.createElement('span'); bd.className = 'swBadge' + (x.status === 'finished' ? ' ok' : (['failed', 'refunded', 'expired'].indexOf(x.status) >= 0 ? ' bad' : '')); bd.textContent = stLabel(x.status)
@@ -470,7 +471,7 @@
       var rec = {
         id: r.id, created: Date.now(), from: r.from, to: r.to, fromAmount: r.fromAmount != null ? r.fromAmount : Number(p.amount),
         toAmount: r.toAmount, payin: r.payinAddress, extraId: r.payinExtraId || '', payout: r.payoutAddress, refund: r.refundAddress || '',
-        own: r.ownAddress, status: 'waiting', demo: !!r.demo, depositTxid: '', provider: r.provider === 'exolix' ? 'exolix' : 'changenow'
+        own: r.walletAddress || (session ? session.address : r.ownAddress), status: 'waiting', demo: !!r.demo, depositTxid: '', provider: r.provider === 'exolix' ? 'exolix' : 'changenow'
       }
       hput(rec); setActive(rec)
       okId = r.id; setText('swOk', tf('swCreated', { id: r.id }))

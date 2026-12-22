@@ -75,7 +75,7 @@ test('Jeder Mehr-Eintrag führt irgendwohin; Einstellungs-Karten gehören je zu 
   for (const c of cards) assert.ok(sections.includes(c), 'Bereich ' + c)
   for (const s of sections) assert.ok(cards.includes(s), 'Bereich ohne Karte: ' + s)
   // jede Funktion der alten Einstellungen bleibt erreichbar
-  for (const id of ['btnDE3', 'advToggle', 'autoLockMin', 'nodeSource', 'walletNote', 'btnChPw', 'aboutSha', 'stApi']) assert.ok(set.includes('id="' + id + '"'), id)
+  for (const id of ['langSelect', 'advToggle', 'autoLockMin', 'nodeSource', 'walletNote', 'btnChPw', 'aboutSha', 'stApi']) assert.ok(set.includes('id="' + id + '"'), id)
   for (const row of [...js.matchAll(/\{ id: '([a-z]+)', ic/g)].map((m) => m[1])) assert.ok(sections.includes(row) || ['contacts', 'timelock', 'backup', 'support', 'legal', 'offline'].includes(row), row)
 })
 
@@ -98,7 +98,7 @@ test('Hilfe/Rechtliches: DE und EN vollständig, kein Hinweis auf Datendienst-Na
     for (const k of ['spTitle', 'spReply', 'spNote', 'spFaq1', 'spFaq2', 'spFaq3', 'legalIntro', 'emptyHistT', 'emptyBookT', 'emptyVaultT', 'emptySwapT']) assert.ok(I[lang][k], lang + '.' + k)
     for (const [k, v] of Object.entries(I[lang])) if (/^(lg|sp|m[A-Z]|empty|sec)/.test(k)) {
       assert.doesNotMatch(String(v), /WhatsOnChain/i, lang + '.' + k)
-      // Haftungshinweis Punkt 6 nennt den Drittanbieter wie Android (legal.ts) – Owner-OK Haftung 8.12.
+      // Haftungshinweis Punkt 6 nennt den Drittanbieter wie Android (legal.ts) – Karl-OK Haftung 8.12.
       if (!/^lg6T?$/.test(k)) assert.doesNotMatch(String(v), /ChangeNOW|Exolix/i, lang + '.' + k)
     }
   }

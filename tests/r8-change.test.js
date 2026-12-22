@@ -20,7 +20,7 @@ const udMod = require('../wallet-userdata.cjs')
 
 const BASE = "m/44'/0'/0'"
 const TO = '1LqBGSKuX5yYUonjxT5qGfpUsXKYYWeabA' // fremde Empfangsadresse (Test)
-const V = { // Vektoren (BIP44-Konto 0, Seed „abandon … about“, ohne Zusatzwort) – unabhängig mit @bsv/sdk HD gegengerechnet
+const V = { // Vektoren (BIP44-Konto 0, Seed „abandon … about“, ohne Zusatzwort) – zusätzlich mit @bsv/sdk HD gegengerechnet
   recv0: '1LqBGSKuX5yYUonjxT5qGfpUsXKYYWeabA',
   chg: ['1J3J6EvPrv8q6AC3VCjWV45Uf3nssNMRtH', '13vKxXzHXXd8HquAYdpkJoi9ULVXUgfpS5'],
   chg19: '1EKd83gWmFJj4MtsQkZWkxbnLBvLYDKRPc',
@@ -102,7 +102,7 @@ let L_apply = function (L, raw) { L.apply(raw) }
 beforeEach(function () { pending.clearPending() })
 
 /* ---------------- Ableitung ---------------- */
-test('Vektoren: Wechselgeld-Kette m/…/1/i (Seed „abandon … about“) – gleich wie Android, unabhängig mit @bsv/sdk gegengerechnet', () => {
+test('Vektoren: Wechselgeld-Kette m/…/1/i (Seed „abandon … about“) – gleich wie Android, zusätzlich mit @bsv/sdk gegengerechnet', () => {
   assert.equal(A(BASE + '/0/0'), V.recv0)
   assert.equal(A(BASE + '/1/0'), V.chg[0])
   assert.equal(A(BASE + '/1/1'), V.chg[1])

@@ -42,6 +42,24 @@ function sleep (ms) { return new Promise(function (r) { setTimeout(r, ms) }) }
  */
 const woc429 = { nextAt: 0, pauseUntil: 0 }
 function isWocUrl (url) { return /^https:\/\/api\.whatsonchain\.com\//.test(String(url)) }
+
+/*
+ * 1.0.5 fix: own Kallubi API allows per IP 60 requests at once, then about 2 per second. Every own-node request now takes a token
+ * from one shared bucket (KALLUBI_BURST, refill KALLUBI_PER_SEC), and a 429 pauses ALL own-node requests together (Retry-After,
+ * otherwise backoff) instead of each request retrying on its own (no retry storm).
+ */
+const own429 = { tokens: cfg.KALLUBI_BURST, at: Date.now(), pauseUntil: 0 }
+function isOwnUrl (url) { const b = String(cfg.KALLUBI_API_BASE || ''); return !!b && String(url).indexOf(b + '/') === 0 }
+async function ownSlot () {
+  for (;;) {
+    const now = Date.now()
+    own429.tokens = Math.min(cfg.KALLUBI_BURST, own429.tokens + (now - own429.at) * cfg.KALLUBI_PER_SEC / 1000)
+    own429.at = now
+    if (own429.pauseUntil > now) { await sleep(own429.pauseUntil - now); continue }
+    if (own429.tokens >= 1) { own429.tokens -= 1; return }
+    await sleep(Math.ceil((1 - own429.tokens) * 1000 / cfg.KALLUBI_PER_SEC))
+  }
+}
 async function wocSlot () {
   for (;;) {
     const now = Date.now()
@@ -91,13 +109,17 @@ function assertNoRedirect (url, res) {
  */
 async function fetchText (url, init, timeoutMs, maxBytes) {
   init = init || {}
-  const ms = timeoutMs || cfg.FETCH_TIMEOUT_MS
+  // 1.0.5 schneller Rückfall: Lese-Anfragen an den eigenen Node kürzer (6 s), damit die Ersatzquelle schneller übernimmt.
+  // Senden läuft über einen anderen Server und behält 15 s; die Ersatzquelle ebenfalls.
+  const ms = timeoutMs || (isOwnUrl(url) ? NODE_READ_TIMEOUT_MS : cfg.FETCH_TIMEOUT_MS)
   const cap = maxBytes || MAX_BODY_BYTES
   const paced = isWocUrl(url)
+  const own = !paced && isOwnUrl(url)
   await acquire()
   try {
     for (let attempt = 0; ; attempt++) {
       if (paced) await wocSlot()
+      if (own) await ownSlot()
       const ctrl = new AbortController()
       const timer = setTimeout(function () { ctrl.abort() }, ms)
       try {
@@ -126,6 +148,7 @@ async function fetchText (url, init, timeoutMs, maxBytes) {
           clearTimeout(timer)
           const wait = backoffMs(res, attempt)
           if (paced) woc429.pauseUntil = Math.max(woc429.pauseUntil, Date.now() + wait)
+          if (own) { own429.pauseUntil = Math.max(own429.pauseUntil, Date.now() + wait); own429.tokens = 0 }
           await sleep(wait)
           continue
         }
@@ -163,7 +186,7 @@ async function postJson (url, body) {
     body: JSON.stringify(body)
   })
   const text = res.text
-  if (!res.ok) throw new Error('HTTP ' + res.status + (res.status === 429 ? ' (Anfrage-Limit, bitte kurz warten)' : ''))
+  if (!res.ok) { const err = new Error('HTTP ' + res.status + (res.status === 429 ? ' (Anfrage-Limit, bitte kurz warten)' : '')); err.status = res.status; throw err }
   try { return JSON.parse(text) } catch (e) { throw new Error('Unerwartete Antwort vom Server') }
 }
 
@@ -404,6 +427,12 @@ const woc = {
     throw new Error('Zu viele UTXOs (über 50 Seiten) – Saldo unvollständig')
   },
 
+  /** 1.0.5: block time of a tx (display/date filter only). null = unconfirmed/unknown. */
+  async txTime (txid, network) {
+    assertTxid(txid)
+    return timeOf(await getJson(wocBase(network) + '/tx/hash/' + String(txid).toLowerCase()))
+  },
+
   async rawTx (txid, network) {
     assertTxid(txid)
     const res = await fetchText(wocBase(network) + '/tx/' + txid + '/hex')
@@ -493,6 +522,11 @@ function parseKallubiUnspent (data) {
 }
 
 /** Verlauf: { unconfirmed, confirmed, next }. */
+function timeOf (d) {
+  const t = Number(d && typeof d === 'object' ? (d.blocktime || d.time) : 0)
+  return Number.isSafeInteger(t) && t > 1230000000 && t < 4102444800 ? t : null
+}
+
 function parseKallubiHistory (data) {
   if (!data || typeof data !== 'object' || Array.isArray(data) || data.error) throw new Error(data && data.error ? String(data.error) : 'Unerwartete Verlaufs-Antwort vom Server')
   const out = []
@@ -511,6 +545,40 @@ function parseKallubiHistory (data) {
   return { items: out, next: next }
 }
 
+/** Strict bulk answer: every requested address exactly once, nothing else, no error entry. Otherwise error (never a partial list). */
+function parseKallubiBulk (data, group, mapEntry) {
+  if (!Array.isArray(data) || data.length !== group.length) throw new Error('Unerwartete Antwort vom Server')
+  const want = new Set(group)
+  const out = new Map()
+  data.forEach(function (e) {
+    if (!e || typeof e !== 'object' || e.error) throw new Error('Unerwartete Antwort vom Server')
+    const a = String(e.address)
+    if (!want.has(a) || out.has(a)) throw new Error('Unerwartete Antwort vom Server')
+    out.set(a, mapEntry(e))
+  })
+  group.forEach(function (a) { if (!out.has(a)) throw new Error('Unerwartete Antwort vom Server') })
+  return out
+}
+/* Bulk routes (POST {v1}/addresses/used|balance|unspent|history, up to KALLUBI_BULK_MAX addresses). If the server does not know the
+   route (404/405), remember that for a while and use the per-address routes instead. Any other error goes to the caller (fallback source). */
+const bulkState = { offUntil: 0 }
+function bulkUsable () { return Date.now() >= bulkState.offUntil }
+async function kallubiBulk (kind, uniq, mapEntry, perAddress) {
+  if (!bulkUsable()) return perAddress(uniq)
+  const result = new Map()
+  try {
+    await mapLimit(chunks(uniq, cfg.KALLUBI_BULK_MAX), 2, async function (group) {
+      parseKallubiBulk(await postJson(kallubiV1() + '/addresses/' + kind, { addresses: group }), group, mapEntry)
+        .forEach(function (v, k) { result.set(k, v) })
+    })
+  } catch (e) {
+    if (e && (e.status === 404 || e.status === 405)) { bulkState.offUntil = Date.now() + cfg.KALLUBI_BULK_RETRY_MS; return perAddress(uniq) }
+    throw e
+  }
+  uniq.forEach(function (a) { if (!result.has(a)) throw new Error('Unerwartete Antwort vom Server') })
+  return result
+}
+
 const kallubi = {
   name: 'kallubi',
   ready (network) {
@@ -522,32 +590,64 @@ const kallubi = {
     assertKallubiMain(network)
     addresses.forEach(assertAddress)
     const uniq = Array.from(new Set(addresses))
-    const result = new Map()
-    await mapLimit(uniq, cfg.MAX_CONCURRENT_REQUESTS, async function (a) {
-      const data = await getJson(kallubiV1() + '/address/' + a + '/history?limit=1')
-      const parsed = parseKallubiHistory(data)
-      result.set(a, parsed.items.length)
+    return kallubiBulk('used', uniq, function (e) {
+      if (typeof e.used !== 'boolean') throw new Error('Unerwartete Antwort vom Server')
+      return e.used ? 1 : 0
+    }, async function (list) {
+      const result = new Map()
+      await mapLimit(list, cfg.MAX_CONCURRENT_REQUESTS, async function (a) {
+        const parsed = parseKallubiHistory(await getJson(kallubiV1() + '/address/' + a + '/history?limit=1'))
+        result.set(a, parsed.items.length)
+      })
+      list.forEach(function (a) { if (!result.has(a)) throw new Error('Verlauf unbekannt (Antwort unvollständig)') })
+      return result
     })
-    uniq.forEach(function (a) { if (!result.has(a)) throw new Error('Verlauf unbekannt (Antwort unvollständig)') })
-    return result
   },
 
   async balances (addresses, network) {
     assertKallubiMain(network)
     addresses.forEach(assertAddress)
     const uniq = Array.from(new Set(addresses))
-    const result = new Map()
-    await mapLimit(uniq, cfg.MAX_CONCURRENT_REQUESTS, async function (a) {
-      result.set(a, parseKallubiBalance(await getJson(kallubiV1() + '/address/' + a + '/balance')).total)
+    return kallubiBulk('balance', uniq, function (e) { return parseKallubiBalance(e).total }, async function (list) {
+      const result = new Map()
+      await mapLimit(list, cfg.MAX_CONCURRENT_REQUESTS, async function (a) {
+        result.set(a, parseKallubiBalance(await getJson(kallubiV1() + '/address/' + a + '/balance')).total)
+      })
+      list.forEach(function (a) { if (!result.has(a)) throw new Error('Saldo unbekannt (Antwort unvollständig)') })
+      return result
     })
-    uniq.forEach(function (a) { if (!result.has(a)) throw new Error('Saldo unbekannt (Antwort unvollständig)') })
-    return result
   },
 
   async utxos (address, network) {
     assertKallubiMain(network)
     assertAddress(address)
     return parseKallubiUnspent(await getJson(kallubiV1() + '/address/' + address + '/unspent')).utxos
+  },
+
+  /** UTXOs of many addresses at once: POST /addresses/unspent (20 per request) → Map(address → raw UTXO list, same form as utxos()).
+   *  Route unknown (404/405) → per-address requests. Any other bulk error → per-address requests of this source; if those fail too,
+   *  the error goes to the caller (fallback source). Never a partial list. */
+  async utxosBulk (addresses, network) {
+    assertKallubiMain(network)
+    addresses.forEach(assertAddress)
+    const uniq = Array.from(new Set(addresses))
+    async function perAddress (list) {
+      const result = new Map()
+      await mapLimit(list, cfg.MAX_CONCURRENT_REQUESTS, async function (a) { result.set(a, await kallubi.utxos(a, network)) })
+      list.forEach(function (a) { if (!result.has(a)) throw new Error('Unerwartete Antwort vom Server') })
+      return result
+    }
+    try {
+      return await kallubiBulk('unspent', uniq, function (e) { return parseKallubiUnspent(e).utxos }, perAddress)
+    } catch (e) {
+      return await perAddress(uniq)
+    }
+  },
+
+  async txTime (txid, network) {
+    assertKallubiMain(network)
+    assertTxid(txid)
+    return timeOf(await getJson(kallubiV1() + '/tx/' + String(txid).toLowerCase()))
   },
 
   async rawTx (txid, network) {
@@ -585,6 +685,63 @@ const kallubi = {
     return out.slice(0, max)
   },
 
+  /**
+   * Verlauf vieler Adressen → Map(address → { items, truncated }) wie WhatsOnChain /addresses/history/all.
+   * Blättert mit before=<next> (100 je Seite, höchstens 10 Seiten). Bleibt danach noch ein next übrig,
+   * gilt die Adresse als unvollständig (truncated) und wird einzeln nachgeholt. Fehler → Rückfall-Quelle.
+   */
+  async historyBulk (addresses, network) {
+    assertKallubiMain(network)
+    addresses.forEach(assertAddress)
+    const uniq = Array.from(new Set(addresses))
+    // pages one address further with before=<next> (100 per page, at most 10 pages); first page may come from the bulk route
+    async function rest (a, first) {
+      const items = []
+      const seen = new Set()
+      let cursor = null
+      let truncated = false
+      let parsed = first
+      for (let page = 0; ; page++) {
+        if (page >= 10) { truncated = true; break }
+        if (!parsed) {
+          const q = '?limit=100' + (cursor ? ('&before=' + encodeURIComponent(cursor)) : '')
+          parsed = parseKallubiHistory(await getJson(kallubiV1() + '/address/' + a + '/history' + q))
+        }
+        parsed.items.forEach(function (h) {
+          if (seen.has(h.txid)) return
+          seen.add(h.txid)
+          items.push({ txid: h.txid, height: h.height })
+        })
+        const next = parsed.next
+        parsed = null
+        if (!next) break
+        if (next === cursor) { truncated = true; break }
+        cursor = next
+      }
+      return { items: items, truncated: truncated }
+    }
+    async function perAddress (list, firsts) {
+      const result = new Map()
+      await mapLimit(list, cfg.MAX_CONCURRENT_REQUESTS, async function (a) {
+        result.set(a, await rest(a, firsts ? firsts.get(a) : null))
+      })
+      list.forEach(function (a) { if (!result.has(a)) throw new Error('Verlauf unbekannt (Antwort unvollständig)') })
+      return result
+    }
+    if (!bulkUsable()) return perAddress(uniq)
+    const firsts = await kallubiBulk('history', uniq, function (e) { return parseKallubiHistory(e) }, function () { return null })
+    if (!firsts) return perAddress(uniq)
+    const result = new Map()
+    const more = []
+    firsts.forEach(function (p, a) {
+      if (p.next) more.push(a)
+      else result.set(a, { items: p.items.map(function (h) { return { txid: h.txid, height: h.height } }), truncated: false })
+    })
+    if (more.length) (await perAddress(more, firsts)).forEach(function (v, k) { result.set(k, v) })
+    uniq.forEach(function (a) { if (!result.has(a)) throw new Error('Verlauf unbekannt (Antwort unvollständig)') })
+    return result
+  },
+
   /** TX dem eigenen Node/Explorer bekannt? Roh-Hex und lokale txid müssen stimmen. Wirft nie. */
   async txKnown (txid, network) {
     try {
@@ -607,15 +764,35 @@ async function rawTxFromOwnNode (txid) {
 const PROVIDERS = { woc: woc, kallubi: kallubi }
 
 /** Ruft `method` bei der eingestellten Quelle auf; bei Fehler/fehlender Funktion → Rückfall-Quelle. */
+/*
+ * 1.0.5 schneller Rückfall (wie Android): nach NODE_BREAKER_FAILS Fehlern des eigenen Node in Folge geht jede Lese-Anfrage
+ * NODE_BREAKER_OPEN_MS lang direkt an die Ersatzquelle, ohne erneut auf den Node zu warten. Senden ist nicht betroffen.
+ */
+const NODE_BREAKER_FAILS = 2
+const NODE_BREAKER_OPEN_MS = 60000
+const NODE_READ_TIMEOUT_MS = 6000
+const nodeBreaker = { fails: 0, openUntil: 0 }
+function resetNodeBreaker () { nodeBreaker.fails = 0; nodeBreaker.openUntil = 0 }
+function nodeBreakerOpen (now) { return (now || Date.now()) < nodeBreaker.openUntil }
+
 async function call (method, args) {
   const primary = PROVIDERS[cfg.DATA_SOURCE] || woc
   const fallback = PROVIDERS[cfg.DATA_FALLBACK] || woc
-  const primaryUsable = primary === woc || (typeof primary.ready === 'function' && primary.ready())
+  let primaryUsable = primary === woc || (typeof primary.ready === 'function' && primary.ready())
+  // 1.0.5: Einstellung „Nur öffentlicher Dienst“ (source 'woc') gilt auch für Saldo/UTXOs/Verlauf, nicht nur fürs Senden.
+  if (primary !== woc && primaryUsable) {
+    try { if (require('./wallet-settings.cjs').load().source === 'woc') primaryUsable = false } catch (e) { /* Standard: eigene API zuerst */ }
+  }
+  const breakerApplies = primary !== fallback
+  if (breakerApplies && nodeBreakerOpen()) primaryUsable = false
   if (primaryUsable && typeof primary[method] === 'function') {
     try {
-      return await primary[method].apply(primary, args)
+      const r = await primary[method].apply(primary, args)
+      if (breakerApplies) nodeBreaker.fails = 0
+      return r
     } catch (e) {
       if (primary === fallback) throw e
+      if (breakerApplies && ++nodeBreaker.fails >= NODE_BREAKER_FAILS) { nodeBreaker.openUntil = Date.now() + NODE_BREAKER_OPEN_MS; nodeBreaker.fails = 0 }
     }
   }
   if (typeof fallback[method] !== 'function') throw new Error('Datenquelle unterstützt ' + method + ' nicht')
@@ -623,13 +800,24 @@ async function call (method, args) {
 }
 
 module.exports = {
+  resetNodeBreaker: resetNodeBreaker,
+  nodeBreakerOpen: nodeBreakerOpen,
+  NODE_READ_TIMEOUT_MS: NODE_READ_TIMEOUT_MS,
   // Daten (über die umschaltbare Quelle)
   addressesUsed: function (addresses, network) { return call('addressesUsed', [addresses, network]) },
   balances: function (addresses, network) { return call('balances', [addresses, network]) },
   utxosRaw: function (address, network) { return call('utxos', [address, network]) },
+  utxosBulk: async function (addresses, network) {
+    try { return await call('utxosBulk', [addresses, network]) } catch (e) { /* no bulk route on this source → one request per address */ }
+    const result = new Map()
+    const uniq = Array.from(new Set(addresses))
+    await mapLimit(uniq, cfg.MAX_CONCURRENT_REQUESTS, async function (a) { result.set(a, await module.exports.utxosRaw(a, network)) })
+    return result
+  },
   rawTx: function (txid, network) { return call('rawTx', [txid, network]) },
   history: function (address, network, limit) { return call('history', [address, network, limit]) },
   historyBulk: function (addresses, network) { return call('historyBulk', [addresses, network]) },
+  txTime: function (txid, network) { return call('txTime', [txid, network]) },
   price: function () { return fetchPrices() },
   // Helfer
   fetchWithTimeout,
@@ -656,5 +844,8 @@ module.exports = {
   TXID_RE,
   retryAfterMs,
   _woc429: woc429,
+  _own429: own429,
+  _bulkState: bulkState,
+  parseKallubiBulk,
   _providers: PROVIDERS
 }

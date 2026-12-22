@@ -25,6 +25,8 @@ export interface BuildOfflineParams {
 }
 /** Leftover below this is added to the fee instead of creating a change output (same 55-sat dust limit as the wallets). */
 export declare const CHANGE_DUST = 55n;
+/** Coins of exactly this value are never spent by an offline request (possible inscriptions). */
+export declare const ONE_SAT = 1n;
 export declare function estimateSize(nIn: number, nOut: number): number;
 export declare function buildOfflineRequest(p: BuildOfflineParams): {
     request: OfflineRequest;

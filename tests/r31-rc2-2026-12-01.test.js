@@ -1,6 +1,6 @@
 'use strict'
 // RC2 1.0.4 (1.12.2026): Regressionstests zu den Funden der andersartigen Prüfung RC1 (ANDERSARTIGE-PRUEFUNG-RC1.md).
-// Jeder Fall stammt aus dem Angreifer-/Fuzz-Harness (internal-harness/attack-desktop.cjs).
+// Jeder Fall stammt aus dem Angreifer-/Fuzz-Harness (/workspace/andersartige-pruefung-rc1/h/attack-desktop.cjs).
 // Nur 127.0.0.1-Gegenstelle, Testnet, zufällige Schlüssel im Speicher – nichts geht ins Netz.
 const { start, W } = require('./_rc2-fakeworld.cjs') // ZUERST (merkt sich das echte fetch, nur für 127.0.0.1)
 require('./_helpers')

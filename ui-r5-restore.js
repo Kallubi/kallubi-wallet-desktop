@@ -109,7 +109,7 @@
   var checkTimer = null, autoTimer = null
   var lastProg = null, lastError = null, cancelled = false
 
-  function names (tpl) { return (lang === 'en' ? tpl.walletsEn : tpl.wallets) || tpl.wallets || tpl.id }
+  function names (tpl) { return (lang !== 'de' ? tpl.walletsEn : tpl.wallets) || tpl.wallets || tpl.id }
   function fmtB (sats) { return KH.formatBsv(sats, lang) }
   function fmtS (sats) { return KH.formatSats(sats, lang) }
 

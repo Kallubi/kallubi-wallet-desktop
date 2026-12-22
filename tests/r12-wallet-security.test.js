@@ -31,7 +31,7 @@ test('R12 Seed: Quelle ist CSPRNG (bip39 → @noble/hashes randomBytes), kein Ma
   assert.match(bip, /utils_1\.randomBytes/)
 })
 
-test('R12 Seed: 12- und 24-Wörter, BIP39-Prüfsumme, unabhängig, Wiederherstellung, falsche Wörter abgelehnt', () => {
+test('R12 Seed: 12- und 24-Wörter, BIP39-Prüfsumme, zweiter Rechenweg, Wiederherstellung, falsche Wörter abgelehnt', () => {
   const seen = new Set()
   for (const n of [12, 24]) {
     const a = store.generateNewSeedWallet('', 'test', 'bip44', undefined, n)

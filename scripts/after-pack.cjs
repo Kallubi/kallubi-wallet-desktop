@@ -1,7 +1,7 @@
 'use strict'
 /**
  * electron-builder afterPack: ZUERST den Paket-Inhalt prüfen (bricht den Build bei einer Datei außerhalb der Positivliste ab),
- * DANN die Electron-Fuses setzen (scripts/fuses.cjs). Gilt für Linux, Windows und macOS.
+ * DANN die Startprüfung (after-pack-check.cjs, F1), DANN die Electron-Fuses setzen (scripts/fuses.cjs). Gilt für Linux, Windows und macOS.
  */
 const fs = require('fs')
 const path = require('path')
@@ -27,5 +27,7 @@ exports.default = async function (context) {
     throw new Error('Paket-Prüfung fehlgeschlagen (' + asars[0] + '):\n' + r.problems.map(function (p) { return '  ' + p.path + '  ←  ' + p.rule }).join('\n'))
   }
   console.log('  • Paket-Prüfung OK: ' + r.count + ' Einträge, nur Positivliste')
+  // F1 (16.12.2026): Startprüfung – Abhängigkeiten im asar passen (z. B. bip39 → @noble/hashes 1.x), bip39 rechnet richtig, alle .cjs laden
+  require('./after-pack-check.cjs').checkAsar(asars[0])
   return fuses.default(context)
 }

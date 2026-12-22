@@ -1,6 +1,6 @@
 'use strict'
 /**
- * 8.12.2026 (Owner-OK, Sicherheitsprüfung M1): NODE_USE_SYSTEM_CA würde Node/Electron zusätzlich allen Stammzertifikaten des
+ * 8.12.2026 (Karl-OK, Sicherheitsprüfung M1): NODE_USE_SYSTEM_CA würde Node/Electron zusätzlich allen Stammzertifikaten des
  * Betriebssystems vertrauen lassen (inkl. nachinstallierter). Das gepackte Programm startet dann – wie bei NODE_EXTRA_CA_CERTS – nicht.
  * Ungepackt (Quellcode/Test/E2E) setzt Electron die Variable selbst auf „1“ → dort NICHT prüfen.
  */

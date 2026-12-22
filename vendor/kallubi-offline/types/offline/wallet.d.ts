@@ -1,5 +1,10 @@
 import { type WatchUtxo } from "./build.js";
 import { type AddressSet, type OfflineRequest } from "./messages.js";
+import { type AccountKey } from "./account.js";
+/** Gap limit for account pairings: this many unused addresses after the last used one end a scan. */
+export declare const ACCOUNT_GAP = 20;
+/** Address window of an account pairing: receive 0..nReceive-1 and change 0..nChange-1, derived from public data. */
+export declare function expandAccount(a: AccountKey, nReceive: number, nChange: number): AddressSet;
 import { type VerifiedResponse } from "./verify.js";
 /**
  * Wallet-side ("online, watch-only") half of the protocol. Both wallets (Android + Desktop) use exactly this
@@ -24,6 +29,8 @@ export interface PreparedPayment {
 }
 export interface PairedSigner {
     set: AddressSet;
+    /** "account" = public account key (unlimited addresses); "list" = old fixed address set. */
+    kind: "account" | "list";
     /** Words to compare with the signer's pairing screen. */
     fingerprint: string;
     receiveAddresses: string[];

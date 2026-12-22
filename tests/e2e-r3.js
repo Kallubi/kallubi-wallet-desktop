@@ -84,7 +84,17 @@ async function run () {
   ok('Senden BSV: zweiter Trenner getippt wird ignoriert („1,2,3“ → „1,23“)', (await type('#sendAmt', '1,2,3')) === '1,23')
   const amb = await paste('#sendAmt', '1.234,56'); await sleep(200)
   const ambHint = await js("document.getElementById('amtHint').textContent")
-  ok('Senden: eingefügt „1.234,56“ bleibt stehen und wird als ungültig gemeldet (kein Raten)', amb === '1.234,56' && /ungültig|Komma/i.test(ambHint), { amb, ambHint })
+  // 15.12.2026 (Karl 10:54): Punkt und Komma zusammen sind eindeutig, der letzte Trenner ist das Dezimalzeichen
+  const ambConv = await js("document.getElementById('amtConv').textContent")
+  ok('Senden: eingefügt „1.234,56“ wird als 1234,56 BSV angenommen', amb === '1.234,56' && ambHint.trim() === '' && /123[.  ,]?456[.  ,]?000[.  ,]?000/.test(ambConv), { amb, ambHint, ambConv })
+  const amb2 = await paste('#sendAmt', '1.000'); await sleep(200)
+  const amb2Hint = await js("document.getElementById('amtHint').textContent")
+  const amb3 = await paste('#sendAmt', '1,000'); await sleep(200)
+  const amb3Hint = await js("document.getElementById('amtHint').textContent")
+  ok('Senden: wirklich mehrdeutig „1.000“ / „1,000“ wird weiter abgelehnt', amb2 === '1.000' && amb2Hint.trim() !== '' && amb3 === '1,000' && amb3Hint.trim() !== '', { amb2, amb2Hint, amb3, amb3Hint })
+  const mil = await paste('#sendAmt', '1.000.000'); await sleep(200)
+  const milHint = await js("document.getElementById('amtHint').textContent")
+  ok('Senden: „1.000.000“ wird als eine Million gelesen (kein Formatfehler)', mil === '1.000.000' && !/ungültig|invalid|mehrdeutig|ambiguous/i.test(milHint), { mil, milHint })
   await unit('usd'); await sleep(150)
   ok('Senden USD: getippt 12,345 → 12,34 (2 Stellen)', (await type('#sendAmt', '12,345')) === '12,34')
   await unit('eur'); await sleep(150)
@@ -173,7 +183,7 @@ async function run () {
   await js("(function(){var s=document.getElementById('swCoin'); s.value='btc'; s.dispatchEvent(new Event('change'))})()"); await sleep(300)
   const hint = await js("document.getElementById('swRefundHint').textContent")
   ok('Rückerstattung DE: „Deine eigene BTC-Adresse (…, z. B. beginnt mit bc1, 1 oder 3), von der du sendest. Nicht deine BSV-Adresse.“', /^Deine eigene BTC-Adresse \(.+, z\. B\. beginnt mit bc1, 1 oder 3\), von der du sendest\. Nicht deine BSV-Adresse\.$/.test(hint), hint)
-  // Owner-OK B2: eigene Wallet-Adressen (Empfang, Wechselgeld) im Rückerstattungsfeld abgelehnt – Mainnet-Format „1…“ (nur Eingabe, nichts gesendet)
+  // Karl-OK B2: eigene Wallet-Adressen (Empfang, Wechselgeld) im Rückerstattungsfeld abgelehnt – Mainnet-Format „1…“ (nur Eingabe, nichts gesendet)
   const CHG0 = derive.deriveBip32(S, '', "m/44'/0'/0'/1/0", 'main').address
   const RCV5 = derive.deriveBip32(S, '', "m/44'/0'/0'/0/5", 'main').address
   const FOREIGN = derive.deriveBip32(bip39.generateMnemonic(128), '', PATH_M, 'main').address // fremde BSV-Adresse (Wegwerf)
@@ -219,7 +229,7 @@ async function run () {
   await shot('buy-value-en')
 
 
-  /* ---------- Zusatz (Owner): Knöpfe unter Eingabefeldern, während der Verbindungs-Hinweis erscheint/verschwindet ---------- */
+  /* ---------- Zusatz (Karl): Knöpfe unter Eingabefeldern, während der Verbindungs-Hinweis erscheint/verschwindet ---------- */
   for (const pg of ['send', 'timelock', 'swap', 'contacts', 'settings', 'backup']) {
     await js(`showAppPage('${pg}')`); await sleep(500)
     let pass = 0, runs = 0, info = null
@@ -273,7 +283,7 @@ async function run () {
   await js("document.getElementById('netBanner').classList.add('hidden')")
   ok(`Zusatz: echter Mausklick auf „Tresor anlegen“ bei Fokus im Feld, Hinweis wechselt im selben Moment (${clicks}/10)`, clicks === 10, clicks)
 
-  /* ---------- Owner-OK 3.12. 21:39: ChangeNOW-Hinweis (Hashrate, ~250 Bestätigungen) ---------- */
+  /* ---------- Karl-OK 3.12. 21:39: ChangeNOW-Hinweis (Hashrate, ~250 Bestätigungen) ---------- */
   const HDE = 'Bitte beachte: Wegen der niedrigen Netzwerk-Hashrate kann der Tausch bis zu 2 Tage dauern. Für den vollständigen Abschluss der Einzahlung sind etwa 250 Bestätigungen nötig. Danke für dein Verständnis.'
   const HEN = 'Please note: due to the low network hash rate, the exchange process might take up to 2 days. Around 250 confirmations are necessary for the deposit to be fully completed. Thank you for understanding.'
   const noteInfo = (id) => js(`(function(){ var e=document.getElementById('${id}'); if(!e) return null; var r=e.getBoundingClientRect(), m=document.querySelector('main.main').getBoundingClientRect(), cs=getComputedStyle(e), amt=document.getElementById('swAmt').getBoundingClientRect();

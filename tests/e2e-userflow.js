@@ -202,7 +202,7 @@ app.whenReady().then(async () => {
     // UI-Fix 2.12. Runde 2: eigenes Datum + Uhrzeit (1 Minute), ungültige Uhrzeit, zu früh, Ablauf + Einlösen
     const call = (expr) => js(`(${expr}).then(v=>({ok:true,v}),e=>({ok:false,e:String(e&&e.message||e)}))`)
     const pad2 = (n) => String(n).padStart(2, '0')
-    const dt = new Date(Date.now() + 2 * 60 * 1000)
+    let dt = new Date(Date.now() + 3 * 60 * 1000)
     const dTxt = pad2(dt.getDate()) + '.' + pad2(dt.getMonth() + 1) + '.' + dt.getFullYear(), tTxt = pad2(dt.getHours()) + ':' + pad2(dt.getMinutes())
     const tlTry = async (d, t, sats) => { await js(`(function(){ document.getElementById('tlAmount').value=String(Number(${JSON.stringify(sats || '1000')})/1e8); document.getElementById('tlDate').value=${JSON.stringify(d)}; document.getElementById('tlTime').value=${JSON.stringify(t)}; document.getElementById('tlErr').textContent=''; document.getElementById('btnTlLock').click() })()`); await sleep(2000); return js(`({ err: document.getElementById('tlErr').textContent, list: document.getElementById('tlList').innerText, d: document.getElementById('tlDate').value })`) }
     const vis = await js(`({ d: !!document.getElementById('tlDate') && document.getElementById('tlDate').offsetParent !== null, t: !!document.getElementById('tlTime') && document.getElementById('tlTime').offsetParent !== null, lbl: document.querySelector('[data-i18n="vtDate"]').textContent + ' | ' + document.querySelector('[data-i18n="vtTime"]').textContent })`)
@@ -213,8 +213,11 @@ app.whenReady().then(async () => {
     const bad2 = await tlTry(pad2(past.getDate()) + '.' + pad2(past.getMonth() + 1) + '.' + past.getFullYear(), pad2(past.getHours()) + ':' + pad2(past.getMinutes()))
     ok('Tresor: Zeitpunkt in der Vergangenheit abgelehnt', /mindestens eine Minute/.test(bad2.err), bad2)
     const before = (await js(`document.getElementById('tlList').innerText`)).split('\n').length
-    const good = await tlTry(dTxt, tTxt)
-    ok('Tresor: eigenes Datum + Uhrzeit (+2 Min.) angelegt, Felder geleert', !good.err && good.d === '' && good.list.split('\n').length > before && good.list.includes(tTxt), good)
+    // recompute right before creating: earlier steps can take more than a minute, then '+2 min' from the block start is < 1 min ahead
+    dt = new Date(Date.now() + 3 * 60 * 1000)
+    const dTxt2 = pad2(dt.getDate()) + '.' + pad2(dt.getMonth() + 1) + '.' + dt.getFullYear(), tTxt2 = pad2(dt.getHours()) + ':' + pad2(dt.getMinutes())
+    const good = await tlTry(dTxt2, tTxt2)
+    ok('Tresor: eigenes Datum + Uhrzeit (+2 Min.) angelegt, Felder geleert', !good.err && good.d === '' && good.list.split('\n').length > before && good.list.includes(tTxt2), good)
     const raw = await call(`window.kallubi.locks()`)
     const mine = raw.ok ? raw.v.filter((l) => Math.abs(Number(l.lockUnix) * 1000 - dt.setSeconds(0, 0)) < 1000) : []
     ok('Tresor: Main speichert genau das gewählte Ende (Sekunde 0)', mine.length === 1, raw)
@@ -241,7 +244,9 @@ app.whenReady().then(async () => {
     await js("showAppPage('receive')")
     await sleep(600)
     const recv = await js(`({ page: document.getElementById('pageReceive') && !document.getElementById('pageReceive').classList.contains('hidden'), addr: document.getElementById('recvAddr') && document.getElementById('recvAddr').textContent })`)
-    ok('Receive shows the Electrum address', recv.page && recv.addr === EL0, recv)
+    // 1.0.5: rotating receive address = first unused receive address of this wallet (after m/0/40 that is m/0/41); must be the wallet's own current receive address
+    const rcU = await js('window.kallubi.receiveAddress()')
+    ok('Receive shows the current rotating Electrum receive address (m/0/41) of this wallet', recv.page && recv.addr === elAddr('m/0/41') && rcU && rcU.address === recv.addr && recv.addr !== OTHER, { recv: recv, current: rcU })
     await shot('07-receive')
 
     // History

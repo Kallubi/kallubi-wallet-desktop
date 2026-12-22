@@ -45,8 +45,8 @@ test('Beträge: streng, keine stille Rundung (#7/#9)', () => {
   bad('', 'sats', 'empty'); bad('1,5', 'sats', 'satsInt'); bad('abc', 'sats', 'format'); bad('0', 'sats', 'zero'); bad('-5', 'sats', 'format')
   bad('2100000000000001', 'sats', 'tooBig')
   ok('0,5', 'bsv', 50000000); ok('0.00000001', 'bsv', 1); ok('1', 'bsv', 100000000); ok('21000000', 'bsv', 21e14)
-  bad('0,000000001', 'bsv', 'decimals'); bad('1.000.000', 'bsv', 'format'); bad('0', 'bsv', 'zero'); bad('21000001', 'bsv', 'tooBig'); bad('1e5', 'bsv', 'format')
-  ok('41,37', 'usd', 100000000, 41.37); bad('1,234', 'usd', 'decimals', 41); bad('1', 'usd', 'price', 0); bad('0,00', 'usd', 'zero', 40)
+  bad('0,000000001', 'bsv', 'decimals'); ok('1.000.000', 'bsv', 100000000000000) /* i18n-105: wiederholter Trenner = Tausender, eindeutig */; bad('1.000', 'bsv', 'ambiguous'); bad('1,000', 'bsv', 'ambiguous'); bad('0', 'bsv', 'zero'); bad('21000001', 'bsv', 'tooBig'); bad('1e5', 'bsv', 'format')
+  ok('41,37', 'usd', 100000000, 41.37); bad('1,234', 'usd', 'ambiguous', 41) /* i18n-105 */; bad('1,2345', 'usd', 'decimals', 41); bad('1', 'usd', 'price', 0); bad('0,00', 'usd', 'zero', 40)
 })
 
 test('Einheitenwechsel behält den Wert (#5)', () => {

@@ -1,6 +1,6 @@
 'use strict'
 // RC2-Regressionstests: gefälschte Gegenstelle (nur 127.0.0.1, nur Testdaten) aus der andersartigen Prüfung RC1
-// (internal-harness/fakeworld.cjs). Unterschied: res.url zeigt wieder die echte https-Adresse,
+// (/workspace/andersartige-pruefung-rc1/h/fakeworld.cjs). Unterschied: res.url zeigt wieder die echte https-Adresse,
 // damit die neue Umleitungs-Prüfung nur bei ECHTER Umleitung anschlägt. Gleiche Datei in Desktop und Android.
 const http = require('http')
 const REAL_FETCH = globalThis.fetch // vor _helpers laden (dort ist fetch gesperrt); geht nur an 127.0.0.1

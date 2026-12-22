@@ -1,5 +1,5 @@
 'use strict'
-/** R3 Zweit-Prüfer + Owner OK (3.12.2026): A4, A5, B1, B2, B6, B8, B10 – Desktop gleich wie Android. Offline. */
+/** R3 Zweit-Prüfer + Karls OK (3.12.2026): A4, A5, B1, B2, B6, B8, B10 – Desktop gleich wie Android. Offline. */
 require('./_helpers')
 const { test } = require('node:test')
 const assert = require('node:assert/strict')
@@ -23,10 +23,11 @@ test('A5: Fiat-Anzeige gleich wie Android formatFiat (auch unter 1 Cent)', () =>
 test('A4: Privat-Modus blendet die Wert-Zeile beim Tausch aus', () => {
   assert.match(R('ui-r4.js'), /hideBalance \? \(network === 'main' \? '≈ ••••' : ''\)/)
 })
-test('B1: Offline-Mainnet im Paket fest AUS – Umgebungsvariable wirkt nur aus dem Quellordner', () => {
+test('B1: Offline-Mainnet im Paket per Bau-Konstante (1.0.5: AN) – Umgebungsvariable wirkt nur aus dem Quellordner', () => {
   const off = require('../wallet-offline.cjs')
-  assert.equal(off.BUILD_OFFLINE_MAINNET, false)
+  assert.equal(off.BUILD_OFFLINE_MAINNET, true)
   const S = off._switchFor
+  assert.equal(S({ build: true, packaged: true, env: undefined }), true)
   assert.equal(S({ build: false, packaged: true, env: '1' }), false)
   assert.equal(S({ build: false, packaged: true, env: undefined }), false)
   assert.equal(S({ build: false, packaged: false, env: '1' }), true)

@@ -26,3 +26,11 @@ export declare function normalFeeSats(bytes: number): bigint;
 export declare function maxReasonableFeeSats(bytes: number): bigint;
 /** Fee above which the review warns (3 × normal). */
 export declare function highFeeWarnSats(bytes: number): bigint;
+/** Size of one P2PKH change output (bytes). */
+export declare const CHANGE_OUTPUT_BYTES = 34;
+/**
+ * Value of a transaction WITHOUT a change output that is not accounted for by the normal fee of the same transaction
+ * plus the change output it would have had. A leftover below the dust limit legitimately joins the fee (the wallets
+ * build exactly that); a leftover of 55 sats or more is change that went missing.
+ */
+export declare function unreturnedChangeSats(fee: bigint, bytesWithoutChange: number): bigint;

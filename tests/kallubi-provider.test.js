@@ -7,8 +7,8 @@ const core = require('../wallet-core.cjs')
 
 const TX = 'aa'.repeat(32)
 
-test('Datenquelle: Standard bleibt woc, Basis-URL ist gesetzt und erlaubt, ein Schalter reicht', () => {
-  assert.equal(cfg.DATA_SOURCE, 'woc')
+test('Datenquelle: eigene Kallubi-API zuerst (Mainnet), WhatsOnChain als Rückfall, Basis-URL erlaubt', () => {
+  assert.equal(cfg.DATA_SOURCE, 'kallubi')
   assert.equal(cfg.DATA_FALLBACK, 'woc')
   assert.equal(cfg.KALLUBI_API_BASE, 'https://node.kallubi-bsv-explorer.de')
   assert.equal(cfg.isAllowedKallubiUrl(cfg.KALLUBI_API_BASE), true)

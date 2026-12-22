@@ -14,7 +14,7 @@ const seedcheck = require('../wallet-seedcheck.cjs')
 
 // Einziger Seed in den Tests: der offizielle BIP39-Testvektor (öffentlich, nie mit echtem Guthaben verwenden)
 const EXO = 'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about'
-const EXO_ADDR = '1K6LZdwpKT5XkEZo2T2kW197aMXYbYMc4f' // m/44'/236'/0'/0/0 (Exodus-BSV-Pfad), unabhängig nachgerechnet in Android tests/bip44-path-vector.test.ts
+const EXO_ADDR = '1K6LZdwpKT5XkEZo2T2kW197aMXYbYMc4f' // m/44'/236'/0'/0/0 (Exodus-BSV-Pfad), separat nachgerechnet in Android tests/bip44-path-vector.test.ts
 const PW = 'lang-genug-1234'
 
 // Nachgebildete Kette: bekannte Adresse → { txCount, balance, utxos }

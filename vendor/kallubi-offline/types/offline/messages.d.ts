@@ -1,5 +1,6 @@
 import { type OfflineNetwork as Network } from "./net.js";
 import { type Tx } from "../tx.js";
+import { type AccountKey } from "./account.js";
 /**
  * Kallubi Sign QR messages, version 1. Everything is public data (addresses, unsigned and signed
  * transactions). Never a key, seed or password.
@@ -15,6 +16,12 @@ export declare const MSG_VERSION = 1;
 export declare const TYPE_ADDRESS_SET = 1;
 export declare const TYPE_REQUEST = 2;
 export declare const TYPE_RESPONSE = 3;
+/** Account pairing (signer → wallet): public account key, unlimited derived addresses. */
+export declare const TYPE_ACCOUNT_KEY = 4;
+/** Wire byte of a signing request that also names the change outputs (account pairings). Decodes as TYPE_REQUEST. */
+export declare const WIRE_REQUEST_V2 = 5;
+/** Version of the account-key body. */
+export declare const ACCOUNT_KEY_VERSION = 1;
 export declare const MAX_SET_ADDRESSES = 100;
 export declare const MAX_QR_TX_BYTES = 40000;
 export declare const MAX_QR_INPUTS = 256;
@@ -28,6 +35,13 @@ export interface AddressSet {
     receive: Uint8Array[];
     /** 20-byte public-key hashes, internal (change) chain. */
     change: Uint8Array[];
+    /** Present when the set was derived (as a window) from an account pairing. Never serialised as an address set. */
+    account?: AccountKey;
+}
+/** Change output named in a request: output number and its index on the signer's change chain (1). UNTRUSTED hint. */
+export interface ChangeHint {
+    output: number;
+    index: number;
 }
 export interface OfflineInput {
     satoshis: bigint;
@@ -42,6 +56,8 @@ export interface OfflineRequest {
     deviceId: Uint8Array;
     tx: Tx;
     inputs: OfflineInput[];
+    /** Only in requests for account pairings (wire type 5): which outputs are change, and at which change index. */
+    changeHints?: ChangeHint[];
 }
 export interface OfflineResponse {
     network: Network;
@@ -60,9 +76,13 @@ export type DecodedMessage = {
 } | {
     type: typeof TYPE_RESPONSE;
     response: OfflineResponse;
+} | {
+    type: typeof TYPE_ACCOUNT_KEY;
+    account: AccountKey;
 };
 export declare function computeDeviceId(network: Network, firstReceivePkh: Uint8Array): Uint8Array;
 export declare function encodeAddressSet(s: AddressSet): Uint8Array;
+export declare function encodeAccountKey(a: AccountKey): Uint8Array;
 export declare function encodeRequest(r: OfflineRequest): Uint8Array;
 export declare function encodeResponse(r: OfflineResponse): Uint8Array;
 /** Strict decoder. Anything unexpected is a KsError; nothing else can come out. */

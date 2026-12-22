@@ -145,6 +145,14 @@ window.OFFLINE_STRINGS = Object.freeze({
   "Empfangen (Mainnet)",
   "Receive (mainnet)"
  ],
+ "receiveRotate": [
+  "Neue Adresse für jede Zahlung – alte Adressen bleiben gültig.",
+  "New address for each payment – old addresses stay valid."
+ ],
+ "receiveExhausted": [
+  "Alle Empfangsadressen dieses Signers sind benutzt. Diese Adresse funktioniert weiter. Für neue Adressen den Signer neu koppeln.",
+  "All receive addresses of this signer are used. This address still works. Pair the signer again to get new addresses."
+ ],
  "receiveHint": [
   "Diese Adresse gehört dem Signer. Hierhin Test-Coins senden.",
   "This address belongs to the signer. Send test coins here."
@@ -305,6 +313,14 @@ window.OFFLINE_STRINGS = Object.freeze({
   "Dieser QR-Code gehört nicht zum Kallubi Signer.",
   "This QR code does not belong to the Kallubi Signer."
  ],
+ "e_PRIVATE_MATERIAL": [
+  "Dieser QR-Code enthält geheime Schlüsseldaten. Kopplung abgelehnt – zeige ihn niemandem und koppel nur mit dem Kopplungs-Code des Signers.",
+  "This QR code contains secret key data. Pairing refused – do not show it to anyone and pair only with the signer's pairing code."
+ ],
+ "e_BAD_KEY": [
+  "Der Kopplungs-Code enthält keinen gültigen öffentlichen Schlüssel. Nochmal scannen.",
+  "The pairing code does not contain a valid public key. Scan again."
+ ],
  "e_BAD_CHECKSUM": [
   "QR-Teil beschädigt (falsch gelesen?). Nochmal scannen.",
   "QR part damaged (misread?). Scan again."
@@ -356,6 +372,22 @@ window.OFFLINE_STRINGS = Object.freeze({
  "e_NO_CHANGE_ADDRESS": [
   "Alle Wechselgeld-Adressen sind benutzt. Koppele den Signer neu.",
   "All change addresses are used. Pair the signer again."
+ ],
+ "e_CHANGE_TOO_SMALL": [
+  "Ohne Wechselgeld darf die Gebühr höchstens 54 sats über der normalen Gebühr liegen. Wähle die normale Gebühr oder einen etwas kleineren Betrag, dann gibt es Wechselgeld. Nichts wurde gesendet.",
+  "Without change, the fee may be at most 54 sats above the normal fee. Choose the normal fee or a slightly smaller amount so there is change. Nothing was sent."
+ ],
+ "e_DUST_OUTPUT": [
+  "Ein Betrag liegt unter 55 sats (Staub). Der Signer lehnt das ab. Nichts wurde gesendet.",
+  "An amount is below 55 sats (dust). The signer refuses this. Nothing was sent."
+ ],
+ "e_DUST_CHANGE": [
+  "Das Wechselgeld läge unter 55 sats (Staub). Der Signer lehnt das ab. Nichts wurde gesendet.",
+  "The change would be below 55 sats (dust). The signer refuses this. Nothing was sent."
+ ],
+ "e_MISSING_CHANGE": [
+  "Wechselgeld fehlt: 55 sats oder mehr würden ohne Rückgabe an die Gebühr gehen. Der Signer lehnt das ab. Nichts wurde gesendet.",
+  "Change is missing: 55 sats or more would go to the fee instead of coming back to you. The signer refuses this. Nothing was sent."
  ],
  "e_UNKNOWN_REQUEST": [
   "Zu dieser Antwort gibt es keine offene Zahlung (abgelaufen oder verworfen).",

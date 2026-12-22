@@ -55,8 +55,8 @@ test('R5-2: Debug-/Fernsteuer-Schalter werden erkannt, --no-sandbox bleibt erlau
 
 test('R5-3: externe Links – Datendienst nur /tx/<64 Hex>, Explorer-Parameter tx nur gültig', () => {
   const tx = 'ab'.repeat(32)
-  const ok = ['https://whatsonchain.com/tx/' + tx, 'https://test.whatsonchain.com/tx/' + tx, 'https://kallubi-bsv-explorer.de/?tx=' + tx, 'https://kallubi-bsv-explorer.de/?tx=' + tx + '&net=test&lang=en', 'https://kallubi-bsv-explorer.de/']
-  const bad = ['https://whatsonchain.com/', 'https://whatsonchain.com/tx/abc', 'https://whatsonchain.com/tx/' + tx + '/../x', 'https://whatsonchain.com/tx/' + tx + '?x=1', 'https://whatsonchain.com/tx/' + tx + '#a',
+  const ok = ['https://test.whatsonchain.com/tx/' + tx, 'https://kallubi-bsv-explorer.de/?tx=' + tx, 'https://kallubi-bsv-explorer.de/?tx=' + tx + '&net=test&lang=en', 'https://kallubi-bsv-explorer.de/']
+  const bad = ['https://whatsonchain.com/tx/' + tx, 'https://whatsonchain.com/', 'https://whatsonchain.com/tx/abc', 'https://whatsonchain.com/tx/' + tx + '/../x', 'https://whatsonchain.com/tx/' + tx + '?x=1', 'https://whatsonchain.com/tx/' + tx + '#a',
     'https://whatsonchain.com/address/1abc', 'https://kallubi-bsv-explorer.de/?tx=../../evil', 'https://kallubi-bsv-explorer.de/?tx=' + tx + 'zz']
   ok.forEach((u) => assert.strictEqual(guard.isAllowedExternal(u), true, u))
   bad.forEach((u) => assert.strictEqual(guard.isAllowedExternal(u), false, u))

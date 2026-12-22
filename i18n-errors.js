@@ -72,6 +72,7 @@ var ERR_MAP = [
   [/^Password min\. (\d+)$/, 'Passwort: mindestens $1 Zeichen', 'Password: at least $1 characters'],
   // r6: neue Codes aus dem Hauptprozess (Festung)
   [/^IPC_INVALID$/, 'Ungültige Eingabe – bitte die Felder prüfen', 'Invalid input – please check the fields'],
+  [/^CSV_INVALID$/, 'CSV-Export nicht möglich: Verlaufsdaten unvollständig – bitte aktualisieren und erneut versuchen.', 'CSV export not possible: history data incomplete – please refresh and try again.'],
   [/^COPY_SECRET_BLOCKED$/, 'Seed und Schlüssel werden aus Sicherheitsgründen nie kopiert', 'Seed and keys are never copied, for your safety'],
   [/^WRITE_VERIFY_FAILED$/, 'Die Wallet-Datei konnte nicht sicher gespeichert werden – es wurde nichts verändert. Bitte Speicherplatz/Rechte prüfen und erneut versuchen.', 'The wallet file could not be saved safely – nothing was changed. Please check disk space/permissions and try again.'],
   [/^IMPORT_MISMATCH$/, 'Die Datei passt nicht zu ihren eigenen Adressen (beschädigt oder verändert) – nichts wurde importiert', 'The file does not match its own addresses (damaged or altered) – nothing was imported'],
@@ -207,18 +208,29 @@ var ERR_MAP = [
   [/^Swap: (ungültige Antwort|keine Einzahlungsadresse|Einzahlungsadresse ist keine BSV-Adresse)$/, 'Tausch-Dienst: unerwartete Antwort – abgebrochen', 'Swap service: unexpected answer – cancelled'],
   [/^Kein BSV-Swap$|^Einzahlungsadresse ungültig$/, 'Keine gültige BSV-Einzahlung – abgebrochen', 'No valid BSV deposit – cancelled']
 ]
-/** Wartezeit lesbar: 45 s · 3 Min. · 1 Std. */
+/** Wartezeit lesbar: 45 s · 3 Min. · 1 Std. (de = true/false oder Sprachcode, i18n-105) */
+function errLangExtra (de) { return typeof de === 'string' && typeof KL !== 'undefined' && KL && KL.isExtra(de) ? de : null }
 function errDuration (sec, de) {
   if (sec < 120) return sec + ' s'
+  var xl = errLangExtra(de)
+  if (xl) {
+    if (sec < 7200) return Math.ceil(sec / 60) + KL.pick(xl, 'errDur.min', ' Min.', ' min')
+    return Math.ceil(sec / 3600) + KL.pick(xl, 'errDur.hour', ' Std.', ' h')
+  }
   if (sec < 7200) return Math.ceil(sec / 60) + (de ? ' Min.' : ' min')
   return Math.ceil(sec / 3600) + (de ? ' Std.' : ' h')
+}
+function errTemplate (i, de) {
+  var xl = errLangExtra(de)
+  if (xl) { var k = KL.errKeys[i]; var v = k ? KL.get(xl, k) : undefined; if (typeof v === 'string') return v }
+  return de === true ? ERR_MAP[i][1] : ERR_MAP[i][2]
 }
 function errMsgInner (msg, de, depth) {
   if (depth > 8) return msg
   for (var i = 0; i < ERR_MAP.length; i++) {
     var m = ERR_MAP[i][0].exec(msg)
     if (m) {
-      return (de ? ERR_MAP[i][1] : ERR_MAP[i][2]).replace(/\$T(\d)/g, function (_, n) { return errDuration(Number(m[Number(n)]) || 0, de) }).replace(/\$(\d)/g, function (_, n) {
+      return errTemplate(i, de).replace(/\$T(\d)/g, function (_, n) { return errDuration(Number(m[Number(n)]) || 0, de) }).replace(/\$(\d)/g, function (_, n) {
         var part = m[Number(n)] || ''
         if (!part || part === msg) return part
         return errMsgInner(part, de, depth + 1)
@@ -230,6 +242,7 @@ function errMsgInner (msg, de, depth) {
 function errMsg (e) {
   var msg = String((e && e.message) || e || '')
   msg = msg.replace(/^Error invoking remote method '[^']+': (Error: )?/, '')
-  var de = (typeof lang !== 'undefined' && lang === 'de')
+  var L = (typeof lang !== 'undefined') ? lang : 'en'
+  var de = L === 'de' ? true : (errLangExtra(L) ? L : false)
   return errMsgInner(msg, de, 0)
 }

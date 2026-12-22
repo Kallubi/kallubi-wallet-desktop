@@ -70,13 +70,7 @@
     <div class="sfoot">
       <div class="pill" id="netPill">● MAINNET</div>
       <div class="sideNode"><span class="dot" id="sideNodeDot"></span><span id="sideNode">Node —</span></div>
-      <div class="footrow">
-        <div class="lang" id="langBox">
-          <button type="button" id="btnDE">DE</button>
-          <button type="button" id="btnEN" class="active">EN</button>
-        </div>
-      </div>
-      <div class="foot" data-i18n="footNote">Kallubi · no warranty · use at your own risk · not BSV Association</div>
+      <div class="foot" data-i18n="footNote">Kallubi · no warranty · use at your own risk</div>
     </div>
   </aside>
 
@@ -92,7 +86,7 @@
     <section id="viewLock">
       <div class="lockTools">
         <label class="advSwitch" data-i18n-title="advTip"><input type="checkbox" id="advToggleLock" /> <span data-i18n="advanced">Advanced</span></label>
-        <div class="lang"><button type="button" id="btnDE2">DE</button><button type="button" id="btnEN2">EN</button></div>
+        <div class="langPickLock"><svg class="langGlobe" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg><select id="langSelectLock" class="langSel langSelCompact" aria-label="Language" data-i18n-title="setLang"></select></div>
       </div>
       <div class="hero">
         <svg class="klogo u3" width="76" height="76"><use href="#klogo"/></svg>
@@ -391,6 +385,7 @@
               <button type="button" class="btn primary" id="btnCopyAddr"><svg class="ic"><use href="#i-copy"/></svg><span data-i18n="copyAddr">Copy address</span></button>
               <button type="button" class="btn" id="btnExportQr2"><svg class="ic"><use href="#i-qr"/></svg><span data-i18n="exportQr">Save QR (PNG)</span></button>
             </div>
+            <div class="muted u12 hidden" id="recvRotateHint" data-i18n="recvRotate">New address for each payment – old addresses stay valid.</div>
             <div class="warn u12" id="recvNetHint"><svg class="ic"><use href="#i-warn"/></svg><span data-i18n="recvHint">Only send BSV to this address – no BTC or BCH.</span></div>
           </div>
         </div>
@@ -533,7 +528,7 @@
               <div class="swLock"><svg class="ic"><use href="#i-lock"/></svg><span data-i18n="swRefundOwn">Refund (if the swap fails): your own BSV address</span> <b class="mono" id="swRefundOwn">—</b></div>
             </div>
             <div id="swInBox">
-              <label data-i18n="swPayout">You receive BSV at (your wallet, fixed)</label>
+              <label data-i18n="swPayout">You receive BSV at (your current receive address)</label>
               <div class="swLock"><svg class="ic"><use href="#i-lock"/></svg><b class="mono" id="swPayoutOwn">—</b></div>
               <label id="swRefundLbl" data-i18n="swRefund">Your refund address for the other coin (required)</label>
               <input id="swRefund" autocomplete="off" spellcheck="false" class="mono" />
@@ -738,7 +733,7 @@
         <div class="card" data-sec="display">
           <div class="setRow">
             <div class="st"><b data-i18n="setLang">Language</b><span data-i18n="setLangD">Language of the app</span></div>
-            <div class="lang"><button type="button" id="btnDE3">Deutsch</button><button type="button" id="btnEN3">English</button></div>
+            <select id="langSelect" class="langSel" aria-label="Language" data-i18n-title="setLang"></select>
           </div>
         </div>
         <div class="card" data-sec="security">
@@ -859,7 +854,6 @@
     <div class="doneTx"><span id="doneTxid" class="mono selectable"></span><button type="button" class="btn small" id="btnDoneCopy"><svg class="ic"><use href="#i-copy"/></svg><span data-i18n="copy">Copy</span></button></div>
     <div class="row u15">
       <button type="button" class="btn primary" id="btnDoneExplorer"><svg class="ic"><use href="#i-ext"/></svg><span data-i18n="doneExplorer">View in Kallubi Explorer</span></button>
-      <button type="button" class="btn" id="btnDoneWoc"><svg class="ic"><use href="#i-ext"/></svg>Explorer</button>
     </div>
     <div class="doneSave hidden" id="doneSave">
       <div class="label u15" data-i18n="doneSaveT">SAVE THIS ADDRESS</div>
@@ -887,6 +881,7 @@
 </div>
 
 <div class="toast hidden" id="r5Toast" role="status" aria-live="polite"></div>
+<script src="locales/langs.js"></script>
 <script src="i18n-errors.js"></script>
 <script src="ui-helpers.js"></script>
 <script src="ui-data.js"></script>

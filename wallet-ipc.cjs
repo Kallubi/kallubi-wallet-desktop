@@ -1,4 +1,5 @@
 'use strict'
+const NATIVE_LANGS = ['zh-Hans', 'es', 'pt-BR', 'ru', 'fr', 'ja', 'ko', 'tr', 'id', 'vi']
 /**
  * r6: strenge Prüfung aller Eingaben vom Fenster (IPC). Der Hauptprozess vertraut dem Renderer nicht:
  * falscher Typ / zu lang / unbekannter Wert → Fehler 'IPC_INVALID' (nichts wird ausgeführt).
@@ -21,7 +22,7 @@ const V = {
   },
   optInt: function (v, min, max, name) { return v == null || v === '' ? undefined : V.int(v, min, max, name) },
   bool: function (v) { return v === true },
-  lang: function (v) { return v === 'en' ? 'en' : 'de' },
+  lang: function (v) { return v === 'en' ? 'en' : (NATIVE_LANGS.indexOf(v) >= 0 ? v : 'de') }, // i18n-105: + 10 languages
   hex: function (v, len, name) { if (typeof v !== 'string' || !new RegExp('^[0-9a-f]{' + len + '}$', 'i').test(v)) throw bad(name || 'hex'); return v.toLowerCase() },
   hex64: function (v, name) { if (typeof v !== 'string' || !/^[0-9a-f]{64}$/i.test(v)) throw bad(name || 'txid'); return v.toLowerCase() },
   fee: function (v) {

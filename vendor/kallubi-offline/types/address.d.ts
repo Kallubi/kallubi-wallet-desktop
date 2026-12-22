@@ -1,5 +1,5 @@
 /**
- * Test networks only. testnet and regtest share the same Base58 prefixes.
+ * Testnet/regtest only. testnet and regtest share the same Base58 prefixes.
  * Mainnet is deliberately NOT supported in this prototype.
  */
 export declare const NETWORKS: readonly ["testnet", "regtest"];

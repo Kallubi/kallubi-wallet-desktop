@@ -284,8 +284,8 @@ test('Offline: Fehlerabbildung gibt nie interne Meldungen weiter', () => {
   assert.deepEqual(svc.toResult('boom'), { error: 'OTHER' })
 })
 
-/* ---------- Audit: Netz-Bindung (Mainnet nur mit der einen Freigabe) ---------- */
-test('Audit: ohne gemeldetes Netz, mit Regtest oder falschem Netz fasst der Ketten-Anschluss nichts an (Mainnet nur bei Mainnet-Ansicht)', async () => {
+/* ---------- Prüfung: Netz-Bindung (Mainnet nur mit der einen Freigabe) ---------- */
+test('Prüfung: ohne gemeldetes Netz, mit Regtest oder falschem Netz fasst der Ketten-Anschluss nichts an (Mainnet nur bei Mainnet-Ansicht)', async () => {
   const w = fakeWorld(fund())
   const mk = (net) => svc.walletChain({ chain: w.chain, pending, fee, broadcastRaw: w.broadcastRaw, resolveUncertain: w.resolveUncertain }, () => net)
   await assert.rejects(mk(null).balances([addrR(0)], 'testnet'), /NET_MISMATCH/)
@@ -307,7 +307,7 @@ test('Audit: ohne gemeldetes Netz, mit Regtest oder falschem Netz fasst der Kett
   assert.ok(r.error)
 })
 
-test('Audit: Mainnet-Pfad des Desktop-Dienstes (ausgeliefert: Freigabe an; Kopie mit Freigabe AUS sperrt Mainnet wieder)', async () => {
+test('Prüfung: Mainnet-Pfad des Desktop-Dienstes (ausgeliefert: Freigabe an; Kopie mit Freigabe AUS sperrt Mainnet wieder)', async () => {
   const base = fs.mkdtempSync(path.join(os.tmpdir(), 'kdw-flip-'))
   const root = path.join(__dirname, '..')
   fs.cpSync(path.join(root, 'vendor'), path.join(base, 'vendor'), { recursive: true })
@@ -355,7 +355,7 @@ test('Audit: Mainnet-Pfad des Desktop-Dienstes (ausgeliefert: Freigabe an; Kopie
   fs.rmSync(base, { recursive: true, force: true })
 })
 
-test('Audit: manipulierte, abgeschnittene, zu große und fremde QR-Teile ändern nichts und stürzen nie ab (Kopplung und Antwort)', async () => {
+test('Prüfung: manipulierte, abgeschnittene, zu große und fremde QR-Teile ändern nichts und stürzen nie ab (Kopplung und Antwort)', async () => {
   const w = fakeWorld(fund()); const dir = tmp(); const s = mkService(w, dir)
   const before = JSON.stringify(await s.state())
   const junk = ['', 'KF|', 'KF|1|abc|0|1|zz|00000000', 'KS|1|2|1|ZZ|0000', 'x'.repeat(2000), 'x'.repeat(2001), '\u0000\u202e', 'KF|1|' + 'a'.repeat(1900), JSON.stringify({ a: 1 }), '0'.repeat(500)]

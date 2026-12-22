@@ -57,6 +57,7 @@ const EXO_ADDR = '1K6LZdwpKT5XkEZo2T2kW197aMXYbYMc4f' // abandon…about, m/44'/
 chain.addressesUsed = async (addrs) => { const m = new Map(); addrs.forEach((a) => { m.set(a, (a === ADDR || a === EXO_ADDR) ? 1 : 0) }); return m } // wie der echte Datendienst: JEDE angefragte Adresse kommt zurück
 chain.balances = async (addrs) => { const m = new Map(); addrs.forEach((a) => m.set(a, a === ADDR ? 40000000 : (a === EXO_ADDR ? 5000 : 0))); return m }
 chain.utxosRaw = async (a) => a === ADDR ? [{ tx_hash: 'e'.repeat(64), tx_pos: 0, value: 40000000, height: 880000 }] : []
+chain.utxosBulk = async (addrs) => { const m = new Map(); for (const a of addrs) m.set(a, await chain.utxosRaw(a)); return m } // 1.0.5 bulk route: same simulated data
 chain.price = async () => ({ USD: 41.37, EUR: null, at: Date.now(), checked: true }) // RC2 (M2): bestätigter Kurs (zwei Quellen)
 chain.historyBulk = async (addrs) => new Map(addrs.map((a) => [a, { items: [], truncated: false }])) // Nachtrag 9: Sammel-Verlauf (Attrappe, kein Netz)
 chain.history = async () => []
@@ -233,7 +234,7 @@ async function run () {
   await js(`document.querySelector('#navApp [data-tab=swap]').click()`); await sleep(300)
   ok('r7: Kaufen-Tab öffnet die Kaufen-Seite (Titel „Buy BSV“)', (await pageNow()) === 'swap' && (await tabNow()) === 'swap' && (await js('document.querySelector("#pageSwap h1").textContent')) === 'Buy BSV')
   await js(`document.querySelector('#navApp [data-tab=more]').click()`); await sleep(200)
-  const offMain = process.env.KALLUBI_OFFLINE_MAINNET === '1' // R3 (Punkt 13): Offline senden im Mainnet nur mit Schalter
+  const offMain = false // 1.0.5 (14.12.): Offline-Signer in diesem Release ausgeblendet (OFFLINE_SIGNER_UI) -> kein Eintrag
   ok('r7: Mehr: gruppierte Liste in 3 Gruppen (R3: „Offline senden“ im Mainnet nur mit Schalter → ' + (offMain ? '10' : '9') + ' Einträge)', (await pageNow()) === 'more' && (await js('document.querySelectorAll("#moreHub .hubRow").length')) === (offMain ? 10 : 9) && (await js('!!document.getElementById("more-offline")')) === offMain && (await js('document.querySelectorAll("#moreHub .hubGroup").length')) === 3 && (await js('Array.from(document.querySelectorAll("#moreHub .hubLabel")).map(function(x){return x.textContent}).join("|")')) === 'FEATURES|SETTINGS|INFO')
   // jeder Eintrag öffnet seine Seite, hat Zurück zur Mehr-Liste (keine Sackgasse), Tab „Mehr“ leuchtet
   const wantPage = { contacts: 'contacts', timelock: 'timelock', security: 'settings', backup: 'backup', display: 'settings', advanced: 'settings', support: 'support', legal: 'legal', about: 'settings' }
@@ -325,6 +326,7 @@ async function run () {
   ok('r7: leerer Spar-Tresor: Karte mit „Create vault“, Knopf fokussiert den Betrag', await js(`(function(){ var c = document.querySelector('#tlList .emptyCard[data-empty=vault]'); if (!c) return false; c.querySelector('button').click(); return document.activeElement && document.activeElement.id === 'tlAmount' && /Create vault/.test(c.textContent) })()`) === true)
   await js(`showAppPage('swap')`); await sleep(600)
   ok('r7: leerer Kauf-Verlauf: Karte mit „Enter an amount“', await js(`(function(){ var c = document.querySelector('#swHist .emptyCard[data-empty=swap]'); if (!c) return false; c.querySelector('button').click(); return document.activeElement && document.activeElement.id === 'swAmt' })()`) === true)
+  require('../wallet-history.cjs').clearLocal() // 1.0.5: the fake send above left a local just-sent entry; this check needs an empty wallet history
   await js(`renderHistList([]); showAppPage('history')`); await sleep(200)
   ok('r7: leerer Verlauf: Karte „Receive now“ führt zu Empfangen', await js(`(function(){ var c = document.querySelector('#histBox .emptyCard[data-empty=hist]'); if (!c) return false; c.querySelector('button').click(); return !document.getElementById('pageReceive').classList.contains('hidden') })()`) === true)
   ok('r7: Leerzustand-Karten gibt es auf Deutsch („Jetzt empfangen“)', await js(`(function(){ document.getElementById('btnDE').click(); var c = window.__r7Empty('hist'); var ok = /Jetzt empfangen/.test(c.textContent); document.getElementById('btnEN').click(); return ok })()`) === true)
@@ -360,7 +362,8 @@ async function run () {
     ok('RC1 Swap: Kauf OHNE eigene Rückerstattungsadresse wird im Hauptprozess abgelehnt, kein Proxy-Aufruf', !r.ok && /Rückerstattungsadresse fehlt/.test(r.e) && proxyHits.filter((h) => /exchange|create/.test(h.url) && h.method === 'POST').length === posts0, r) }
   r = await call(kal + '.swapQuote({ from: "btc", to: "bsv", amount: "0.001" })')
   r = await call(kal + '.swapCreate({ from: "btc", to: "bsv", amount: "0.001", address: "' + OTHER + '", refundAddress: "' + SWAP_BUY_PAYIN + '" })')
-  ok('r9 Swap: Kauf angelegt – eingetippte Auszahlungsadresse wird ignoriert, BSV gehen an die EIGENE Adresse', r.ok && r.v.payoutAddress === ADDR && r.v.ownAddress === ADDR && r.v.payinAddress === SWAP_BUY_PAYIN, JSON.stringify(r).slice(0, 250))
+  { const rc = await call(kal + '.receiveAddress()') // 1.0.5: buy pays out to the CURRENT receive address (rotates after payments)
+    ok('r9 Swap: Kauf angelegt – eingetippte Auszahlungsadresse wird ignoriert, BSV gehen an die EIGENE aktuelle Empfangsadresse', r.ok && rc.ok && r.v.payoutAddress === rc.v.address && r.v.ownAddress === rc.v.address && r.v.walletAddress === ADDR && r.v.payoutAddress !== OTHER && r.v.payinAddress === SWAP_BUY_PAYIN, JSON.stringify(r).slice(0, 250) + ' / ' + JSON.stringify(rc).slice(0, 120)) }
   r = await call(kal + '.swapCreate({ from: "btc", to: "bsv", amount: "0.001", refundAddress: "' + SWAP_REFUND + '" })')
   ok('r9 Swap: dieselbe Schätzung gilt nur EINMAL (zweites Anlegen / Doppelklick wird abgelehnt)', !r.ok && /Schätzung/.test(r.e), r)
   proxyBelowMin = true

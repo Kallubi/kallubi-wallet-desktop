@@ -3,6 +3,14 @@ const path = require('path')
 const fs = require('fs')
 
 const store = require('./wallet-store.cjs')
+const NATIVE_I18N = (() => { try { return require('./locales/langs.js') } catch (e) { return null } })() // i18n-105
+/* i18n-105: startup error dialog before any window exists – system language if supported, else English (German stays German). */
+function startupLang () {
+  const loc = String(app.getLocale() || '')
+  if (/^de/i.test(loc)) return true
+  const map = { zh: 'zh-Hans', es: 'es', pt: 'pt-BR', ru: 'ru', fr: 'fr', ja: 'ja', ko: 'ko', tr: 'tr', id: 'id', vi: 'vi' }
+  return map[loc.slice(0, 2).toLowerCase()] || false
+}
 const core = require('./wallet-core.cjs')
 const sweep = require('./wallet-sweep.cjs')
 const timelock = require('./wallet-timelock.cjs')
@@ -28,9 +36,12 @@ const KH = require('./ui-helpers.js')
 const userdata = userdataMod.createStore({ isValidAddress: function (a, net) { return KH.isValidAddress(String(a || '').trim(), net === 'test' ? 'test' : 'main') } })
 
 // r8: Wechselgeld-Adressen (Kette …/1/i) – Abhängigkeiten für wallet-change.cjs
+const recvMod = require('./wallet-receive.cjs')
 const changeDeps = {
   userdata: userdata,
   isUsed: function (addrs, net) { return chain.addressesUsed(addrs, net) },
+  // 1.0.5 final round: a receive hit ahead of the shown range counts only with a real history entry (txid)
+  hasHistory: function (addr, net) { return chain.history(addr, net, 1).then(function (l) { return Array.isArray(l) && l.some(function (x) { return x && /^[0-9a-f]{64}$/i.test(String(x.txid || '')) }) }) },
   hasPending: function (addr, net) { return pendingMod.hasPending(addr, net) },
   addrDeriver: function (m, p, net) { return sweep.fastAddressDeriver(m, p, net) },
   rederive: function (m, p, pth, net) { return deriveMod.deriveBip32(m, p, pth, net).address } // anderer Rechenweg als fastAddressDeriver
@@ -68,6 +79,9 @@ let swapQuoteSeq = 0      // r9: nur die zuletzt GESTARTETE Schätzung darf gesp
 let scanJob = null // r5 (K2): laufender Wiederherstellungs-Scan { id, cancelled }
 let idleTimer = null
 let fundsCache = null
+// 1.0.5 final round (N2): generation of the coin data; every send moves it on, so a balance run that started before a send can neither
+// refill fundsCache nor be shared with a run that starts after it (a second send within 30 s never sees already spent coins)
+let fundsGen = 0
 // Nachtrag 9: zuletzt VOLLSTÄNDIG geladenes Guthaben dieser Sitzung (nur Main). Anzeige „Stand hh:mm“ statt „unbekannt“ und Tresor-Rückfall.
 let lastGood = null      // { sid, at, sats }
 let lastPersistedBal = null // { sid, at, sats } – zuletzt verschlüsselt gemerkt (sparsam schreiben)
@@ -99,7 +113,7 @@ function wipeFunds(cache) {
 function dropSession() {
   const old = session
   const oldCache = fundsCache
-  session = null; fundsCache = null; swapEstimate = null
+  session = null; fundsCache = null; swapEstimate = null; try { recvMod.offlineClear() } catch (e) { /* memory only */ }
   lastGood = null; lastPersistedBal = null; fundsInflight.clear()
   prepared = null
   if (scanJob) scanJob.cancelled = true
@@ -447,6 +461,37 @@ ipcMain.handle('wallets:session', wrap(function () {
   return publicSession(session)
 }))
 
+// 1.0.5: light check – one bulk "used" request for the shown receive address and the next 19; the window reloads the balance on advance
+ipcMain.handle('wallets:receiveCheck', wrap(async function () {
+  if (!session) throw new Error('Locked')
+  const sess = session
+  const r = await recvMod.windowCheck(sess, changeDeps)
+  if (session !== sess) throw new Error('Locked')
+  return { advanced: !!r.advanced, address: r.address, path: r.path || null, index: r.index, rotating: !!r.rotating }
+}))
+
+// 1.0.5: current receive address (rotating for HD wallets, fixed otherwise) without network – the balance load updates it
+ipcMain.handle('wallets:receive', wrap(function () {
+  if (!session) throw new Error('Locked')
+  return receiveLocal(session)
+}))
+function receiveLocal (session) {
+  let rows = []
+  try { rows = sweep.loadKnown(session.id || session.address || 'none') } catch (e) { rows = [] }
+  const net = session.network === 'test' ? 'test' : 'main'
+  let ok = rows
+  try { const ad = changeDeps.addrDeriver(session.mnemonic || '', session.passphrase || '', net); ok = rows.filter(function (x) { try { return session.mnemonic && x.address === ad(x.path) } catch (e) { return false } }) } catch (e) { ok = [] }
+  const c = recvMod.currentLocal(session, changeDeps, ok)
+  return { address: c.address, path: c.path || null, index: c.index, rotating: !!c.rotating }
+}
+/** 1.0.5: payout address for a buy = the receive address the Receive screen shows (light chain check first; on error the last known one). */
+async function swapPayoutAddress (s) {
+  try { const r = await recvMod.windowCheck(s, changeDeps); if (session === s && r && r.address) return r.address } catch (e) { /* last known address */ }
+  if (session !== s) throw new Error('Locked')
+  const a = receiveLocal(s).address
+  return a && swapOwnSet(s).has(a) ? a : s.address
+}
+
 /**
  * Guthaben der entsperrten Wallet (alle eigenen Adressen, nur frei ausgebbare UTXOs).
  * Ergebnis: { complete, sats, addresses, errors, rows } – bei complete:false ist sats null
@@ -459,7 +504,7 @@ ipcMain.handle('wallets:session', wrap(function () {
 function sessionFunds(gap, opts) {
   if (!session) return Promise.reject(new Error('Locked'))
   const fresh = !!(opts && opts.fresh)
-  const key = session.id + '|' + (gap || '') + '|' + (fresh ? 'fresh' : '')
+  const key = session.id + '|' + (gap || '') + '|' + (fresh ? 'fresh' : '') + '|' + fundsGen
   const running = fundsInflight.get(key)
   if (running) return running
   const p = sessionFundsRun(gap, fresh).finally(function () { if (fundsInflight.get(key) === p) fundsInflight.delete(key) })
@@ -477,6 +522,7 @@ function rememberGood(sess, sats) {
 async function sessionFundsRun(gap, fresh) {
   if (!session) throw new Error('Locked')
   const sess = session
+  const gen = fundsGen
   const sid = session.id
   // r8: gespeicherter Wechselgeld-Zähler → alle bisher vergebenen Wechselgeld-Adressen zählen sofort mit (Lesefehler: nur Speicherstand, Senden prüft streng)
   let changeNext = 0
@@ -484,16 +530,23 @@ async function sessionFundsRun(gap, fresh) {
     const cx = changeMod.chainCtx(session, changeDeps)
     if (cx) changeNext = changeMod.persistedNext(session, cx, changeDeps, false)
   } catch (e) { /* ohne Zähler: Gap-Suche findet die benutzten Adressen */ }
-  const f = await sweep.fundsForSession(session, { gap: gap, changeNext: changeNext, fresh: fresh })
+  let receiveCursor = -1
+  try { receiveCursor = recvMod.candidateCursor(session, changeDeps) } catch (e) { /* gap scan still finds every used receive address */ }
+  const f = await sweep.fundsForSession(session, { gap: gap, changeNext: changeNext, fresh: fresh, receiveCursor: receiveCursor })
   if (f.complete && session && session.id === sid && session === sess) {
-    fundsCache = { sid: sid, at: Date.now(), funds: f }
+    if (gen === fundsGen) fundsCache = { sid: sid, at: Date.now(), funds: f, fresh: !!fresh }
     rememberGood(sess, f.sats)
+    try {
+      await recvMod.confirmFunds(sess, f, changeDeps) // N10 (F3): scan hits move the address only with a confirmed history entry
+      if (session === sess) f.receiveShown = recvMod.afterFunds(sess, f, changeDeps)
+    } catch (e) { /* display only (1.0.5 rotating receive address) */ }
     if (f.change) session.changeAddrs = f.change.addresses.slice(0, 1100)
   }
   return f
 }
 /** r5: nur für die Gebühr-SCHÄTZUNG beim Tippen (spart Anfragen). Senden/Max/Zeitsperre holen immer frisch. */
 const FUNDS_CACHE_MS = 20 * 1000
+const SEND_REUSE_MS = 30 * 1000
 async function estimateFunds() {
   if (!session) throw new Error('Locked')
   if (fundsCache && fundsCache.sid === session.id && Date.now() - fundsCache.at < FUNDS_CACHE_MS) return fundsCache.funds
@@ -535,7 +588,15 @@ async function prepareFor(recipients, feeRate) {
   // Vorher: collectSources(mnemonic, …) bekam falsche Argumente → es wurde nur die
   // Index-Adresse benutzt, obwohl das Guthaben aller HD-Adressen angezeigt wurde.
   const sidAtStart = session.id
-  const funds = await sessionFunds(undefined, { fresh: true }) // Nachtrag 9: Senden immer mit frischen UTXO-Listen
+  // 1.0.5 fix: a complete fetch from the last SEND_REUSE_MS (also the normal balance load right after unlock) is reused; a running balance
+  // refresh is awaited first instead of starting a second full address scan in parallel.
+  let funds = (fundsCache && fundsCache.sid === sidAtStart && fundsCache.funds && fundsCache.funds.complete && Date.now() - fundsCache.at < SEND_REUSE_MS) ? fundsCache.funds : null
+  if (!funds) {
+    const running = Array.from(fundsInflight.entries()).filter(function (kv) { return kv[0].indexOf(sidAtStart + '|') === 0 }).map(function (kv) { return kv[1] })
+    if (running.length) { try { await Promise.all(running) } catch (e) { /* the fresh fetch below decides */ } }
+    if (!session || session.id !== sidAtStart) throw new Error('Locked')
+    funds = await sessionFunds(undefined, { fresh: true }) // Nachtrag 9: Senden immer mit frischen UTXO-Listen
+  }
   if (!session || session.id !== sidAtStart) throw new Error('Locked') // r6: inzwischen gesperrt/gewechselt → nichts signieren
   if (!funds.complete) throw new Error('Saldo konnte nicht vollständig geladen werden – bitte später erneut versuchen. (' + funds.errors[0] + ')')
   if (!funds.sources.length) throw new Error('Keine ausgebbaren Münzen (UTXOs) gefunden')
@@ -573,25 +634,27 @@ function isLargeSend(summary, totalSats) {
 
 /** r5: Text für die zweite, native Bestätigung (Main zeigt die Werte der wirklich signierten TX). */
 function nativeConfirmText(summary, lang, network, warn) {
-  const en = lang === 'en'
-  const loc = en ? 'en-US' : 'de-DE'
-  const fmtS = function (n) { return Number(n || 0).toLocaleString(loc) + ' sats' }
-  const fmtB = function (n) { return (Number(n || 0) / 1e8).toLocaleString(loc, { minimumFractionDigits: 8, maximumFractionDigits: 8 }) + ' BSV' }
+  const en = lang !== 'de' // before i18n-105: everything except 'de' was English; still true for unknown values
+  const X = en && lang !== 'en' && NATIVE_I18N && NATIVE_I18N.isExtra(lang) ? lang : null
+  const tx = function (key, d, e) { return X ? NATIVE_I18N.pick(X, key, d, e) : (en ? e : d) }
+  const loc = (typeof KH !== 'undefined' && KH && KH.numLocale) ? KH.numLocale(lang) : (en ? 'en-US' : 'de-DE') // i18n-105: Format der gewählten Sprache
+  const fmtS = function (n) { return Number(n || 0).toLocaleString(loc, { numberingSystem: 'latn' }) + ' sats' }
+  const fmtB = function (n) { return (typeof KH !== 'undefined' && KH && KH.formatBsv) ? KH.formatBsv(Number(n || 0), lang === 'de' ? 'de' : (en && !X ? 'en' : lang)).replace(/\u00a0BSV$/, ' BSV') : (Number(n || 0) / 1e8).toLocaleString(loc, { minimumFractionDigits: 8, maximumFractionDigits: 8 }) + ' BSV' }
   const lines = []
   ;(summary.recipients || []).forEach(function (r) {
-    lines.push((en ? 'To: ' : 'An: ') + r.address)
-    lines.push((en ? 'Amount: ' : 'Betrag: ') + fmtB(r.satoshis) + ' (' + fmtS(r.satoshis) + ')')
+    lines.push(tx('native.to', 'An: ', 'To: ') + r.address)
+    lines.push(tx('native.amount', 'Betrag: ', 'Amount: ') + fmtB(r.satoshis) + ' (' + fmtS(r.satoshis) + ')')
   })
-  lines.push((en ? 'Network fee: ' : 'Netzwerkgebühr: ') + fmtS(summary.fee))
-  lines.push((en ? 'Total: ' : 'Gesamt: ') + fmtB(summary.total) + ' (' + fmtS(summary.total) + ')')
-  lines.push(network === 'main' ? (en ? 'Network: MAINNET (real money)' : 'Netz: MAINNET (echtes Geld)') : (en ? 'Network: TESTNET (test coins)' : 'Netz: TESTNET (Testgeld)'))
+  lines.push(tx('native.networkFee', 'Netzwerkgebühr: ', 'Network fee: ') + fmtS(summary.fee))
+  lines.push(tx('native.total', 'Gesamt: ', 'Total: ') + fmtB(summary.total) + ' (' + fmtS(summary.total) + ')')
+  lines.push(network === 'main' ? tx('native.netMain', 'Netz: MAINNET (echtes Geld)', 'Network: MAINNET (real money)') : tx('native.netTest', 'Netz: TESTNET (Testgeld)', 'Network: TESTNET (test coins)'))
   return {
-    title: en ? 'Send BSV' : 'BSV senden',
-    message: (warn && warn.sendAll ? (en ? 'WARNING: this sends your ENTIRE balance. ' : 'ACHTUNG: Das sendet dein GESAMTES Guthaben. ') : '') +
-      (warn && warn.large && !warn.sendAll ? (en ? 'WARNING: large amount. ' : 'ACHTUNG: großer Betrag. ') : '') +
-      (en ? 'Really send now? This cannot be undone.' : 'Jetzt wirklich senden? Das kann man nicht rückgängig machen.'),
+    title: tx('native.title', 'BSV senden', 'Send BSV'),
+    message: (warn && warn.sendAll ? tx('native.warnAll', 'ACHTUNG: Das sendet dein GESAMTES Guthaben. ', 'WARNING: this sends your ENTIRE balance. ') : '') +
+      (warn && warn.large && !warn.sendAll ? tx('native.warnLarge', 'ACHTUNG: großer Betrag. ', 'WARNING: large amount. ') : '') +
+      tx('native.message', 'Jetzt wirklich senden? Das kann man nicht rückgängig machen.', 'Really send now? This cannot be undone.'),
     detail: lines.join('\n'),
-    buttons: en ? ['Cancel', 'Send now'] : ['Abbrechen', 'Jetzt senden']
+    buttons: [tx('native.cancel', 'Abbrechen', 'Cancel'), tx('native.sendNow', 'Jetzt senden', 'Send now')]
   }
 }
 
@@ -621,6 +684,7 @@ ipcMain.handle('chain:confirmSend', wrap(async function (p) {
   // r10: das System-Fenster kann lange offen stehen – danach darf eine inzwischen abgelaufene (veraltete Münzen) Transaktion nicht mehr raus
   if (Date.now() - cur.at > PREPARED_TTL_MS + 3 * 60 * 1000) throw new Error('Bestätigung abgelaufen (2 Min.) – bitte erneut „Senden“')
   fundsCache = null
+  fundsGen++
   if (!session || session.id !== cur.sessionId) throw new Error('Wallet gewechselt – bitte erneut „Senden“')
   const sessAtSend = session // r8: auch wenn währenddessen gesperrt wird, gehört der Zähler zu DIESER Wallet
   const noteChange = function () { try { changeMod.noteMaybeBroadcast(sessAtSend, cur.prep, changeDeps) } catch (x) { /* Zähler ist nur eine Absicherung; die Kette ist die Wahrheit */ } }
@@ -637,6 +701,11 @@ ipcMain.handle('chain:confirmSend', wrap(async function (p) {
     throw new Error('BROADCAST_UNCLEAR ' + cur.prep.txid)
   }
   noteChange() // r8: Wechselgeld-Zähler hinter die benutzte Adresse (angenommen)
+  // 1.0.5: show the sent tx in the history right away (unconfirmed) until the node lists it
+  try {
+    const sm = cur.prep.summary || {}
+    historyMod.noteSent({ txid: sent.txid, raw: cur.prep.raw, network: sessAtSend.network, addresses: (sm.fromAddresses || []).concat(sm.changeAddress ? [sm.changeAddress] : []) })
+  } catch (x) { /* display only */ }
   return sent
 }))
 
@@ -673,15 +742,32 @@ ipcMain.handle('chain:cancelSend', wrap(function () {
 }))
 
 // r5 (#7, #41): Verlauf über ALLE eigenen Adressen (wie der Saldo), „Mehr laden“ bis 100
+// 1.0.5: address set derived from the seed like the balance (receive 0..cursor, change 0..counter, plus cache) - never waits for a balance load
+function historyAddrs (s) {
+  return historyMod.historyAddresses(s, { sessionAddresses: sweep.sessionAddresses, recvMod: recvMod, changeMod: changeMod, changeDeps: changeDeps })
+}
 ipcMain.handle('chain:history', wrap(async function (p) {
   if (!session) throw new Error('Locked')
-  const addrs = sweep.sessionAddresses(session).slice(0, 200)
-  return historyMod.historyAll(addrs, session.network, V.optInt(p && p.limit, 1, 500, 'limit') || 20)
+  return historyMod.historyAll(historyAddrs(session), session.network, V.optInt(p && p.limit, 1, 500, 'limit') || 20)
 }))
 // r5 (#7): Betrag + Richtung einer Transaktion (aus den Roh-TX, nur lesend)
 ipcMain.handle('chain:txDetail', wrap(async function (p) {
   if (!session) throw new Error('Locked')
-  return historyMod.txDetail(V.hex64(p.txid), sweep.sessionAddresses(session), session.network)
+  return historyMod.txDetail(V.hex64(p.txid), historyAddrs(session), session.network)
+}))
+// 1.0.5: history as CSV (same columns as the Android wallet); rows are checked in wallet-history.cjs
+ipcMain.handle('history:exportCsv', wrap(async function (p) {
+  if (!session) throw new Error('Locked')
+  const rows = p && p.rows
+  if (!Array.isArray(rows) || rows.length > 500) throw new Error('IPC_INVALID')
+  const csv = historyMod.csvFromRows(rows)
+  const res = await dialog.showSaveDialog(mainWindow, {
+    defaultPath: 'kallubi-transactions-' + new Date().toISOString().slice(0, 10) + '.csv',
+    filters: [{ name: 'CSV', extensions: ['csv'] }]
+  })
+  if (res.canceled || !res.filePath) return { saved: false }
+  guard.writeFileVerified(res.filePath, csv)
+  return { saved: true, rows: rows.length }
 }))
 // r5 (#39, #40): echte Adressprüfung (Prüfsumme + Netz) schon beim Tippen
 ipcMain.handle('util:validateAddress', wrap(function (p) {
@@ -706,9 +792,12 @@ function swapSession() {
 const SWAP_OWN_GAP = 20
 let swapOwnMemo = null
 function swapOwnSet (s) {
-  const key = (s.changeAddrs || []).length + '|' + sweep.knownPaths(s.id).length
+  let recvOwn = []
+  try { recvOwn = recvMod.ownLocal(s, changeDeps, SWAP_OWN_GAP) } catch (e) { recvOwn = [] } // 1.0.5: receive addresses 0..shown+20
+  const key = (s.changeAddrs || []).length + '|' + sweep.knownPaths(s.id).length + '|' + recvOwn.length
   if (swapOwnMemo && swapOwnMemo.s === s && swapOwnMemo.key === key) return swapOwnMemo.set
   const set = new Set(sweep.sessionAddresses(s))
+  recvOwn.forEach(function (a) { set.add(a) })
   try { changeMod.ownChangeAddresses(s, changeDeps).forEach(function (a) { set.add(a) }) } catch (e) { /* weiter */ }
   if (s.mnemonic) {
     try {
@@ -763,7 +852,11 @@ ipcMain.handle('swap:create', wrap(async function (p) {
   if (swapCreating) throw new Error('Swap: swap_busy')
   swapCreating = true
   try {
-    const body = swapLib.buildCreate({ from: V.str(p.from, 12, 'from'), to: V.str(p.to, 12, 'to'), amount: V.str(String(p.amount == null ? '' : p.amount), 40, 'amount'), address: V.str(p.address, 200, 'address'), refundAddress: V.str(p.refundAddress, 200, 'refundAddress') }, s.address, s.network)
+    // 1.0.5: buy (X → BSV) pays out to the current rotating receive address; sell (off in this build) keeps the main address as refund
+    const toBsv = String(p.to || '').trim().toLowerCase() === 'bsv'
+    const payout = toBsv ? await swapPayoutAddress(s) : s.address
+    if (session !== s) throw new Error('Locked')
+    const body = swapLib.buildCreate({ from: V.str(p.from, 12, 'from'), to: V.str(p.to, 12, 'to'), amount: V.str(String(p.amount == null ? '' : p.amount), 40, 'amount'), address: V.str(p.address, 200, 'address'), refundAddress: V.str(p.refundAddress, 200, 'refundAddress') }, payout, s.network)
     // OK B2: eigene Wallet-Adresse nie als Rückerstattung bzw. Ziel (gleiche Prüfung wie Android)
     const ownSet = swapOwnSet(s)
     if (body.from !== 'bsv' && ownSet.has(String(body.refundAddress).trim())) throw new Error('Swap: refund_is_own')
@@ -784,7 +877,7 @@ ipcMain.handle('swap:create', wrap(async function (p) {
         demo: !!res.demo
       })
     } catch (e) { if (body.from === 'bsv') throw e }
-    return Object.assign({}, res, { ownAddress: s.address })
+    return Object.assign({}, res, { ownAddress: payout, walletAddress: s.address })
   } finally { swapCreating = false }
 }))
 ipcMain.handle('swap:status', wrap(async function (p) {
@@ -796,7 +889,8 @@ ipcMain.handle('swap:status', wrap(async function (p) {
   // Antwort muss zu genau diesem Tausch gehören (Nummer) – sonst nicht anzeigen/speichern
   if (!st || typeof st.id !== 'string' || st.id !== id) throw new Error('Swap: ungültige Antwort')
   // Kauf: die Auszahlung geht immer an die eigene Adresse dieser Wallet (wenn der Dienst sie nennt)
-  if (st.payoutAddress && st.toCurrency === 'bsv' && st.payoutAddress !== s.address) throw new Error('Swap gehört nicht zu dieser Wallet')
+  // 1.0.5: every own address counts (main, rotated receive addresses up to cursor+20, change) – older swaps to the main address stay valid
+  if (st.payoutAddress && st.toCurrency === 'bsv' && !swapLib.isOwnPayout(st.payoutAddress, swapOwnSet(s))) throw new Error('Swap gehört nicht zu dieser Wallet')
   return st
 }))
 // BSV → X: Einzahlung an den Anbieter. Nur mit Verkauf (in diesem Build AUS). Adresse + Betrag kommen aus dem Swap (by-id), NICHT aus dem Renderer.
@@ -1020,7 +1114,9 @@ function offlineService() {
 function offlinePurpose(v) { if (v !== 'pair' && v !== 'answer') throw bad('purpose'); return v }
 ipcMain.handle('offline:status', wrap(async function () {
   const svc = offlineService()
-  return { network: offlineMod.NET, mainnetEnabled: svc.mainnetEnabled(), maxSend: svc.maxSend(), disclaimer: await svc.disclaimerAccepted(), state: await svc.state() }
+  // 1.0.5: ui = entry points visible (build switch; unpacked test runs may turn it on with KALLUBI_OFFLINE_UI=1)
+  const ui = cfg.OFFLINE_SIGNER_UI === true || (!app.isPackaged && process.env.KALLUBI_OFFLINE_UI === '1')
+  return { ui: ui, network: offlineMod.NET, mainnetEnabled: svc.mainnetEnabled(), maxSend: svc.maxSend(), disclaimer: await svc.disclaimerAccepted(), state: await svc.state() }
 }))
 ipcMain.handle('offline:net', wrap(function (p) { return offlineService().setWalletNet(V.str(p.net, 8, 'net', { required: true })) }))
 ipcMain.handle('offline:acceptDisclaimer', wrap(function () { return offlineService().acceptDisclaimer() }))
@@ -1029,6 +1125,14 @@ ipcMain.handle('offline:scanReset', wrap(function (p) { return offlineService().
 ipcMain.handle('offline:pair', wrap(function (p) { return offlineService().pair(V.hex(p.token, 16, 'token'), V.str(p.name, 60, 'name')) }))
 ipcMain.handle('offline:remove', wrap(function (p) { return offlineService().remove(V.hex(p.id, 16, 'id')) }))
 ipcMain.handle('offline:reset', wrap(function (p) { if (V.bool(p.confirm) !== true) throw bad('confirm'); return offlineService().reset() }))
+// 1.0.5: rotating receive address of a paired signer; cursor stored encrypted in the open wallet's data (locked: memory only, the chain decides)
+ipcMain.handle('offline:receive', wrap(function (p) {
+  const sess = session
+  return offlineService().receive(V.hex(p.id, 16, 'id'), {
+    get: function (first) { if (!sess || session !== sess) return 0; try { return Number(userdata.getChange(sess)[first]) || 0 } catch (e) { return 0 } },
+    save: function (first, i) { if (sess && session === sess) userdata.bumpChange(sess, first, i) }
+  })
+}))
 ipcMain.handle('offline:funds', wrap(function (p) { return offlineService().funds(V.hex(p.id, 16, 'id')) }))
 ipcMain.handle('offline:prepare', wrap(function (p) {
   const sats = V.str(p.sats, 16, 'sats', { required: true })
@@ -1227,7 +1331,7 @@ if (!app.requestSingleInstanceLock()) {
   })
   app.whenReady().then(function () {
     if (unsafeEnv.length) {
-      const txt = guard.unsafeNetEnvText(unsafeEnv, /^de/i.test(String(app.getLocale() || '')))
+      const txt = guard.unsafeNetEnvText(unsafeEnv, startupLang())
       try { dialog.showErrorBox(txt.title, txt.body) } catch (e) { /* ohne Bildschirm */ }
       app.exit(2)
       return

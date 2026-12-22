@@ -41,6 +41,7 @@ Object.keys(FUND).forEach((a, i) => {
 chain.addressesUsed = async (a) => new Map(a.map((x) => [x, FUND[x] ? 1 : 0]))
 chain.balances = async (a) => new Map(a.map((x) => [x, FUND[x] || 0]))
 chain.utxosRaw = async (a) => (UTXO[a] || []).map((u) => Object.assign({}, u))
+chain.utxosBulk = async (addrs) => { const m = new Map(); for (const a of addrs) m.set(a, await chain.utxosRaw(a)); return m } // 1.0.5 bulk route: same simulated data
 chain.rawTx = async (id) => { if (!SRC.has(id)) throw new Error('HTTP 404'); return SRC.get(id) }
 require(path.join(ROOT, 'wallet-node.cjs')).getSyncStatus = async () => ({ available: true, synced: true, progress: 1 })
 chain.historyBulk = async (addrs) => new Map(addrs.map((a) => [a, { items: [], truncated: false }])) // Nachtrag 9: Sammel-Verlauf (Attrappe, kein Netz)

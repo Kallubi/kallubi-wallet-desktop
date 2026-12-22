@@ -64,7 +64,8 @@
     PRESETS.forEach(function (p) { var c = $('tlPreset-' + p); if (c) { c.classList.toggle('active', !own && preset === p); c.setAttribute('aria-pressed', String(!own && preset === p)) } })
   }
   function bsvToSats (s) {
-    var v = String(s == null ? '' : s).trim().replace(',', '.')
+    var v = (typeof KH !== 'undefined' && KH && KH.amountMachine) ? KH.amountMachine(s) : String(s == null ? '' : s).trim().replace(',', '.')
+    if (v == null) return null
     if (!/^\d{1,9}(\.\d{1,8})?$/.test(v)) return null
     var p = v.split('.'); var n = Number(p[0]) * 1e8 + Number(((p[1] || '') + '00000000').slice(0, 8))
     return Number.isSafeInteger(n) && n > 0 && n <= 2100000000000000 ? n : null // Befund C: höchstens 21 Mio. BSV
@@ -110,7 +111,7 @@
     rows.forEach(function (r) {
       var l = r.l, st = state(l, now), ms = Number(l.lockUnix) * 1000 - now
       var mins = Math.ceil(Math.max(0, ms) / 60000)
-      var loc = lang === 'de' ? 'de-DE' : 'en-GB'
+      var loc = KH.dateLocale(lang)
       r.left.textContent = (ms <= 0 ? t('vtReady') : tf('vtLeft', { d: Math.floor(mins / 1440), h: Math.floor((mins % 1440) / 60), m: mins % 60 })) + ' · ' + new Date(Number(l.lockUnix) * 1000).toLocaleString(loc, { dateStyle: 'short', timeStyle: 'short' })
       r.badge.textContent = st === 'ready' ? t('vtReady') : st === 'cooling' ? t('vtCooling') : t('vtLocked')
       r.badge.classList.toggle('good', st === 'ready')
@@ -176,7 +177,7 @@
     })
     if (hist.length) {
       var h = el('div', 'muted small vault-hist')
-      hist.slice(-10).reverse().forEach(function (l) { h.appendChild(el('div', '', '✓ ' + (l.name || t('vtTitle')) + ' · ' + fmtBsv(l.lockSats) + (l.releasedAt ? ' · ' + new Date(l.releasedAt).toLocaleDateString(lang === 'de' ? 'de-DE' : 'en-GB') : ''))) })
+      hist.slice(-10).reverse().forEach(function (l) { h.appendChild(el('div', '', '✓ ' + (l.name || t('vtTitle')) + ' · ' + fmtBsv(l.lockSats) + (l.releasedAt ? ' · ' + new Date(l.releasedAt).toLocaleDateString(KH.dateLocale(lang)) : ''))) })
       box.appendChild(h)
     }
     tick()

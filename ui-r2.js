@@ -50,15 +50,15 @@
   if (doImp) doImp.onclick = async function () {
     $('startImportErr').textContent = ''; $('startImportOk').textContent = ''
     try {
-      var name = $('startImportName').value.trim() || (lang === 'de' ? 'Importierte Wallet' : 'Imported wallet')
+      var name = $('startImportName').value.trim() || lx('inline.importedWalletName', 'Importierte Wallet', 'Imported wallet')
       var pw = $('startImportPw').value
-      if (!pw) throw new Error(lang === 'de' ? 'Bitte das Passwort dieser Wallet eingeben' : 'Please enter the password of that wallet')
+      if (!pw) throw new Error(lx('inline.importPwMissing', 'Bitte das Passwort dieser Wallet eingeben', 'Please enter the password of that wallet'))
       doImp.disabled = true
       // r5 (#1, #3): null = Dateidialog abgebrochen; sonst { id, name, address, network }
       var res = await window.kallubi.importEncrypted({ name: name, password: pw, network: network })
       if (!res) { doImp.disabled = false; return }
       $('startImportPw').value = ''
-      $('startImportOk').textContent = (lang === 'de' ? 'Importiert: „' : 'Imported: “') + res.name + (lang === 'de' ? '“ · ' : '” · ') + res.address + (window.__r6ImportNote ? window.__r6ImportNote(res) : '')
+      $('startImportOk').textContent = lx('inline.importedPrefix', 'Importiert: „', 'Imported: “') + res.name + lx('inline.importedSuffix', '“ · ', '” · ') + res.address + (window.__r6ImportNote ? window.__r6ImportNote(res) : '')
       renderWalletList()
       setTimeout(function () { showPanelList(); $('startImportOk').textContent = '' }, res.weakPassword ? 9000 : 2500)
     } catch (e) { $('startImportErr').textContent = errMsg(e) }

@@ -101,10 +101,13 @@ test('F3 Betragseingabe parseAmount: nur exakte ganze sats, BSV-Wert genau (BigI
     const r = KH.parseAmount(s, unit, price)
     if (!r.ok) { assert.ok(typeof r.err === 'string'); continue }
     assert.ok(Number.isSafeInteger(r.sats) && r.sats > 0 && r.sats <= 21e14, s + ' ' + unit)
-    const t = s.trim().replace(/\s+/g, '')
+    // i18n-105: Orakel über die Zerlegung (Tausendertrenner erlaubt, mehrdeutige Eingaben werden abgelehnt)
+    const sp = KH.splitAmountText(s)
+    assert.ok(!sp.err, s)
+    const t = sp.whole + (sp.frac ? '.' + sp.frac : '')
     if (unit === 'sats') assert.strictEqual(BigInt(r.sats), BigInt(t))
     if (unit === 'bsv') {
-      const [w, f = ''] = t.split(/[.,]/)
+      const [w, f = ''] = t.split('.')
       assert.strictEqual(BigInt(r.sats), BigInt(w) * 100000000n + BigInt((f + '00000000').slice(0, 8)), s)
     }
   }

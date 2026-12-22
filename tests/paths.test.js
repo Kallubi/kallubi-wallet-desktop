@@ -62,7 +62,7 @@ test('Testvektoren: Desktop-Ableitung = öffentliche Werte', () => {
   })
 })
 
-test('Jede Vorlage: @scure/bip32 (App) und @bsv/sdk HD (unabhängig) ergeben dieselben Adressen', () => {
+test('Jede Vorlage: @scure/bip32 (App) und @bsv/sdk HD (zweiter Rechenweg) ergeben dieselben Adressen', () => {
   const hd = HD.fromSeed(Mnemonic.fromString(ABANDON).toSeed(''))
   const hdPass = HD.fromSeed(Mnemonic.fromString(ABANDON).toSeed('1234'))
   paths.TEMPLATES.forEach(function (t) {

@@ -7,9 +7,15 @@ export interface OwnLocation {
 /** The signer's own public-key hashes (public data only), keyed by hex. */
 export type OwnSet = Map<string, OwnLocation>;
 export declare function ownSetFrom(receive: Uint8Array[], change: Uint8Array[]): OwnSet;
+/**
+ * Signer side of an account pairing: the own key hashes for THIS request, derived from the signer's own seed at the
+ * paths the request names (inputs and change hints). A hint that names a path whose key does not match is simply
+ * absent from the set, so the review blocks it (FOREIGN_INPUT / HINT_MISMATCH).
+ */
+export declare function ownSetForRequest(req: OfflineRequest, pkhAt: (chain: 0 | 1, index: number) => Uint8Array, base?: OwnSet): OwnSet;
 /** Machine-readable problem. `block` problems make signing impossible. */
 export interface Finding {
-    code: "FOREIGN_INPUT" | "HINT_MISMATCH" | "NON_P2PKH_INPUT" | "UNKNOWN_OUTPUT" | "DATA_OUTPUT" | "ZERO_OUTPUT" | "NEGATIVE_FEE" | "FEE_RATE" | "FEE_HIGH" | "FEE_ABSOLUTE" | "SEND_LIMIT" | "LOCKTIME" | "SEQUENCE" | "TX_VERSION" | "ANCHOR" | "NEW_RECIPIENT" | "SELF_PAYMENT" | "NO_CHANGE" | "DUST_OUTPUT" | "WRONG_DEVICE";
+    code: "FOREIGN_INPUT" | "HINT_MISMATCH" | "NON_P2PKH_INPUT" | "UNKNOWN_OUTPUT" | "DATA_OUTPUT" | "ZERO_OUTPUT" | "NEGATIVE_FEE" | "FEE_RATE" | "FEE_HIGH" | "FEE_ABSOLUTE" | "SEND_LIMIT" | "LOCKTIME" | "SEQUENCE" | "TX_VERSION" | "ANCHOR" | "NEW_RECIPIENT" | "SELF_PAYMENT" | "NO_CHANGE" | "MISSING_CHANGE" | "DUST_OUTPUT" | "DUST_CHANGE" | "WRONG_DEVICE" | "MISSING_HINT" | "ONE_SAT_INPUT" | "CHANGE_FAR";
     block: boolean;
     /** For output/input-specific findings. */
     index?: number;
@@ -22,6 +28,8 @@ export interface ReviewedOutput {
     /** Hex of the anchored hash for anchor outputs. */
     detail: string | null;
     isNew: boolean;
+    /** Change outputs: index on the signer's change chain (shown so the user can see where the change goes). */
+    changeIndex?: number;
 }
 export interface OfflineReview {
     network: string;
@@ -56,7 +64,20 @@ export interface ReviewOptions {
     knownRecipients?: ReadonlySet<string>;
     /** Device id of the signer; if given, a request for another device is blocked. */
     deviceId?: Uint8Array;
+    /**
+     * Account-key pairing: the wallet always names its change outputs (request with change hints). A request without
+     * them is foreign or broken and is blocked (MISSING_HINT).
+     */
+    requireChangeHints?: boolean;
+    /**
+     * Highest change-chain index this signer has signed before (-1 or absent = none known). A change output more than
+     * CHANGE_FAR_GAP past max(this, the highest change-chain input of the request, 0) gets the warning CHANGE_FAR: the
+     * coins stay the user's own, but wallets that restore with a gap of 20 would not find them.
+     */
+    lastChangeIndex?: number;
 }
+/** Warn (never block) when change lands more than this many indexes past the last known change use. */
+export declare const CHANGE_FAR_GAP = 20;
 /**
  * Clear signing: EVERYTHING is derived from the raw transaction bytes and the own key set.
  * The wallet's descriptions do not exist in the protocol, so they cannot lie.

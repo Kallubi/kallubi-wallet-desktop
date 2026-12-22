@@ -262,14 +262,15 @@ test('UTXO-Antwort: Duplikate, > 21 Mio. BSV, Brüche, Boolean, negative/riesige
 test('UTXO-Seiten: gleiche Münze auf zwei Seiten wird nur einmal gezählt, Widerspruch abgelehnt', async () => {
   const id = 'ab'.repeat(32)
   const page = (v, next) => JSON.stringify({ result: [{ tx_hash: id, tx_pos: 0, value: v }], nextPageToken: next })
+  // 1.0.5: prüft das Blättern der WhatsOnChain-Quelle direkt (Mainnet fragt sonst zuerst die eigene API)
   const orig = global.fetch
   let calls = 0
   global.fetch = async () => new Response(calls++ === 0 ? page(1000, 'T') : page(1000, null))
-  const list = await chain.utxosRaw(ME, 'main')
+  const list = await chain._providers.woc.utxos(ME, 'main')
   assert.equal(list.length, 1)
   calls = 0
   global.fetch = async () => new Response(calls++ === 0 ? page(1000, 'T') : page(999, null))
-  await assert.rejects(chain.utxosRaw(ME, 'main'), /widersprüchlich/)
+  await assert.rejects(chain._providers.woc.utxos(ME, 'main'), /widersprüchlich/)
   global.fetch = orig
 })
 test('Saldo-Antwort: negativer Gesamtsaldo, Brüche, Unsinn, > 21 Mio. BSV werden abgelehnt', async () => {

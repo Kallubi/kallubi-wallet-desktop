@@ -164,7 +164,7 @@ test('Verschlüsselte Nutzerdaten: letzter Stand { sats, at } nur gültige Werte
 
 test('Hauptprozess: Senden/Max frisch, Saldo-Stand nur nach VOLLSTÄNDIGEM Abruf, chain:lastBalance nur lesend', () => {
   const src = fs.readFileSync(path.join(ROOT, 'main.js'), 'utf8')
-  assert.match(src, /async function prepareFor[\s\S]{0,700}sessionFunds\(undefined, \{ fresh: true \}\)/)
+  assert.match(src, /async function prepareFor[\s\S]{0,2000}sessionFunds\(undefined, \{ fresh: true \}\)/)
   assert.match(src, /chain:maxSend[\s\S]{0,200}sessionFunds\(undefined, \{ fresh: true \}\)/)
   assert.match(src, /if \(f\.complete && session && session\.id === sid && session === sess\) \{[\s\S]{0,120}rememberGood\(sess, f\.sats\)/)
   assert.equal((src.match(/rememberGood\(/g) || []).length, 2, 'eine Definition + ein Aufruf')

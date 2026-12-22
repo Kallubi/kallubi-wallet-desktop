@@ -502,7 +502,9 @@ body.locked .appHeader{display:none}
 .hdrName{font-weight:800;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hdrMeta{display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-width:0}
 .hdrNet{font-size:10px;font-weight:800;letter-spacing:1px;color:#34d399}
-.hdrNode{font-size:10px;font-weight:700;letter-spacing:.02em;color:var(--muted);display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.hdrNode{font-size:10px;font-weight:700;letter-spacing:.02em;color:var(--muted);display:inline-flex;align-items:center;gap:6px;white-space:normal;max-width:100%;min-width:0}
+/* i18n-105: long node status texts in other languages wrap instead of being cut */
+#hdrNodeText{white-space:normal;overflow-wrap:anywhere;min-width:0}
 .hdrNode.ok{color:#34d399}
 .hdrNode.warn{color:var(--gold)}
 .hdrNode.bad{color:var(--danger)}
@@ -605,7 +607,7 @@ body.offlineOpen .hdrBack.offHide{display:none}
 #tlPresets{margin-bottom:10px}
 /* R3: Verbindungs-Hinweis bleibt unten im Fenster fest (kein Knopf springt beim Klicken weg).
    Prüfer B6: unten im Inhalt wird Platz in Hinweis-Höhe frei gehalten (ui-r6.js), der Hinweis nimmt Klicks selbst an – nichts ist durchklickbar. */
-#netBanner{position:fixed;left:254px;right:30px;bottom:16px;z-index:40;margin:0;background:#17140d;box-shadow:0 6px 18px rgba(0,0,0,.5);cursor:default}
+#netBanner{position:fixed;left:254px;right:30px;bottom:40px;z-index:40;margin:0;background:#17140d;box-shadow:0 6px 18px rgba(0,0,0,.5);cursor:default}
 
 /* OK 3.12. 21:39: ChangeNOW-Hinweis (gleich wie Android: Info-Symbol, Kallubi-Gold-Rahmen, Quelle klein) */
 .swHashNote{border:1px solid var(--gold);border-radius:12px;padding:10px 12px;margin:6px 0 8px;display:flex;flex-direction:column;gap:4px}
@@ -631,3 +633,34 @@ body.offlineOpen .hdrBack.offHide{display:none}
 /* Launch-Fix 11.12.: manuelle Update-Pruefung unter Ueber Kallubi */
 .updRes{margin-top:8px;min-height:20px}
 .updRes .txlink{margin-left:4px}
+
+/* 1.0.5 fix: send page – summary column may shrink, long values wrap instead of being cut off at the right edge */
+.grid2{grid-template-columns:minmax(0,1.55fr) minmax(0,1fr)}
+@media(max-width:1000px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.grid2>*{min-width:0}
+.sumCard,.sumCard .sumrow{min-width:0;max-width:100%}
+.sumrow b{white-space:normal;overflow-wrap:anywhere;min-width:0}
+.sumCard .sum-line,.sumCard .muted{overflow-wrap:anywhere;max-width:100%}
+
+/* 1.0.5: Verlauf – Filter + CSV */
+.histTools{display:flex;flex-direction:column;gap:8px}
+.histTools .histSeg{margin-top:0;align-self:flex-start;flex-wrap:wrap}
+.histTools .histSeg button{min-width:96px}
+.histDates{display:flex;gap:10px;flex-wrap:wrap}
+.histDates input.histDate{flex:1;min-width:150px;margin:0;color-scheme:dark}
+.histTools .histCsvBtn{align-self:flex-start}
+
+/* i18n-105: additional languages – system fonts for CJK and Vietnamese diacritics (no bundled fonts) */
+body{font-family:Inter,'Segoe UI',system-ui,-apple-system,'Microsoft YaHei UI','Microsoft YaHei','Yu Gothic UI','Meiryo','Malgun Gothic','PingFang SC','Hiragino Sans','Noto Sans CJK SC','Noto Sans',sans-serif}
+/* i18n-105: language picker in Settings (12 languages) */
+select.langSel{width:auto;min-width:170px;max-width:55%;margin:0;padding:8px 10px;border-radius:10px;border:1px solid #2b2b38;background:#0e0e14;color:var(--text);font:inherit}
+.langPickLock{display:inline-flex;align-items:center;gap:6px;background:#12121a;border:1px solid #23232f;border-radius:10px;padding:3px 8px}
+.langGlobe{color:var(--gold2);flex:none}
+select.langSelCompact{min-width:120px;max-width:190px;padding:4px 6px;border:0;background:transparent;font-size:12px;font-weight:600;color:var(--text)}
+select.langSelCompact option{background:#12121a;color:var(--text)}
+/* i18n-105: long translations may wrap; buttons may use two lines instead of being cut off */
+button,.btn,.nav button,.lang button,.chip,.seg button{white-space:normal;overflow-wrap:anywhere;line-height:1.25}
+.inWrap .inBtns .btn{white-space:normal}
+.u27{white-space:normal !important}
+.sumrow span:first-child,.swBadge,.swSteps span,.offBadge{white-space:normal}
+.nav button{overflow-wrap:anywhere}

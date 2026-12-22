@@ -110,6 +110,12 @@ function buildCreate (p, ownAddress, network) {
 }
 
 /** Adressgleichheit; bei 0x-Adressen (ETH/USDT) ohne Beachtung der Groß-/Kleinschreibung (Prüfsummen-Schreibweise). */
+/** 1.0.5: buy payout belongs to this wallet = any own address (Set or array). */
+function isOwnPayout (addr, own) {
+  const a = String(addr == null ? '' : addr).trim()
+  if (!a || !own) return false
+  return typeof own.has === 'function' ? own.has(a) : Array.from(own).indexOf(a) >= 0
+}
 function sameAddr (a, b) { return a === b || (/^0x/i.test(a) && /^0x/i.test(b) && String(a).toLowerCase() === String(b).toLowerCase()) }
 
 /** Prüft die Proxy-Antwort von create gegen das, was wir angefragt haben. */
@@ -265,4 +271,4 @@ function createClient (base, fetchImpl, timeoutMs) {
   }
 }
 
-module.exports = { readCapped, MAX_SWAP_BODY, PROXY_HOST, DEFAULT_BASE, SELL_FLAG, DEMO_PAYIN_BSV, PROVIDERS, providerFor, COINS, resolveBase, bsvToSats, satsToBsvStr, checkAmount, checkAddress, buildCreate, checkCreated, sellAllowed, rememberEstimate, checkEstimateFor, depositFromStatus, isFinal, createClient }
+module.exports = { isOwnPayout, readCapped, MAX_SWAP_BODY, PROXY_HOST, DEFAULT_BASE, SELL_FLAG, DEMO_PAYIN_BSV, PROVIDERS, providerFor, COINS, resolveBase, bsvToSats, satsToBsvStr, checkAmount, checkAddress, buildCreate, checkCreated, sellAllowed, rememberEstimate, checkEstimateFor, depositFromStatus, isFinal, createClient }

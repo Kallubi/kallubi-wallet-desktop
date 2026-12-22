@@ -1,0 +1,28 @@
+Kallubi BSV Wallet 1.0.5 – macOS öffnen / opening on macOS
+
+DEUTSCH
+Die App ist nicht von Apple beglaubigt (keine Apple-ID, ad-hoc signiert). macOS fragt deshalb beim ersten Start nach.
+1. Richtige Datei laden: Apple-Chip (M1 und neuer) = ...-mac-arm64.zip, Intel-Mac = ...-mac-x64.zip
+2. Prüfsumme vergleichen: Terminal öffnen, eingeben:  shasum -a 256 ~/Downloads/Kallubi-BSV-Wallet-1.0.5-mac-arm64.zip
+   Der Wert muss genau mit dem Wert auf der Download-Seite übereinstimmen. Sonst NICHT öffnen.
+3. ZIP doppelklicken (entpacken), „Kallubi BSV Wallet“ in den Ordner „Programme“ ziehen.
+4. Erster Start: Rechtsklick (oder Control-Klick) auf die App → „Öffnen“ → im Fenster nochmal „Öffnen“.
+   Ab dann startet die App normal per Doppelklick.
+5. Ab macOS 15: Erscheint nur „Abbrechen“ / „In den Papierkorb“, dann „Abbrechen“ wählen, danach
+   Systemeinstellungen → Datenschutz & Sicherheit → unten „Trotzdem öffnen“.
+Bitte keine Schutzfunktionen pauschal abschalten. Meldet macOS „beschädigt“, Datei neu laden und Prüfsumme erneut prüfen.
+
+ENGLISH
+The app is not notarized by Apple (no Apple ID, ad-hoc signed). macOS asks once on first start.
+1. Pick the right file: Apple chip (M1 and newer) = ...-mac-arm64.zip, Intel Mac = ...-mac-x64.zip
+2. Compare the checksum in Terminal:  shasum -a 256 ~/Downloads/Kallubi-BSV-Wallet-1.0.5-mac-arm64.zip
+   It must match the value on the download page exactly. Otherwise do NOT open it.
+3. Double-click the ZIP, drag “Kallubi BSV Wallet” into “Applications”.
+4. First start: right-click (or Control-click) the app → “Open” → “Open” again.
+   After that it starts normally with a double-click.
+5. macOS 15 and later: if you only see “Cancel” / “Move to Trash”, choose “Cancel”, then
+   System Settings → Privacy & Security → “Open Anyway” at the bottom.
+Do not switch off protections in general. If macOS says “damaged”, download again and re-check the checksum.
+
+Kallubi · ohne Gewähr · Nutzung auf eigene Gefahr
+Kallubi · no warranty · use at your own risk

@@ -155,9 +155,8 @@
   /* ---------- Erfolgsanzeige nach dem Senden ---------- */
   var done = null
   function explorerUrl (txid) {
-    return 'https://kallubi-bsv-explorer.de/?tx=' + txid + (network === 'test' ? '&net=test' : '') + (lang === 'en' ? '&lang=en' : '')
+    return 'https://kallubi-bsv-explorer.de/?tx=' + txid + (network === 'test' ? '&net=test' : '') + (lang !== 'de' ? '&lang=en' : '')
   }
-  function wocUrl (txid) { return (network === 'test' ? 'https://test.whatsonchain.com/tx/' : 'https://whatsonchain.com/tx/') + txid }
   function renderDone () {
     if (!done) return
     var s = done.summary
@@ -185,7 +184,6 @@
     setTimeout(function () { lbl.textContent = t('copy') }, 1500)
   }
   $('btnDoneExplorer').onclick = function () { if (done) api.openExternal(explorerUrl(done.txid)) }
-  $('btnDoneWoc').onclick = function () { if (done) api.openExternal(wocUrl(done.txid)) }
   $('btnDoneSave').onclick = function () {
     $('doneSaveErr').textContent = ''; $('doneSaveOk').textContent = ''
     try {

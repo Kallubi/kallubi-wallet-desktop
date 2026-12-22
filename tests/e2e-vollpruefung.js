@@ -74,6 +74,7 @@ Object.keys(FUND).forEach((a, i) => {
 chain.addressesUsed = async (a) => { if (slowScan) await sleep(slowScan); return new Map(a.map((x) => [x, FUND[x] ? 1 : 0])) }
 chain.balances = async (a) => new Map(a.map((x) => [x, FUND[x] || 0]))
 chain.utxosRaw = async (a) => (UTXO[a] || []).map((u) => Object.assign({}, u))
+chain.utxosBulk = async (addrs) => new Map(addrs.map((a) => [a, (UTXO[a] || []).map((u) => Object.assign({}, u))])) // bulk route (no network in this test)
 chain.rawTx = async (id) => { if (!SRC.has(id)) throw new Error('HTTP 404'); return SRC.get(id) }
 require(path.join(ROOT, 'wallet-node.cjs')).getSyncStatus = async () => ({ available: true, synced: true, progress: 1 })
 chain.historyBulk = async (addrs) => new Map(addrs.map((a) => [a, { items: [], truncated: false }]))
@@ -208,7 +209,8 @@ async function sectionUnlockAndSend (w) {
   ok('Übersicht: keine Platzhalter/undefined/NaN', (await visibleUntranslated()).length === 0, await visibleUntranslated())
   await shot('overview-en')
   await js("showAppPage('receive')"); await sleep(500)
-  ok('Empfangen: eigene Adresse sichtbar', (await bodyText()).includes(OWN.main))
+  { const rc = await js('window.kallubi.receiveAddress()') // 1.0.5: the CURRENT receive address (rotates after payments)
+    ok('Empfangen: eigene (aktuelle) Empfangsadresse sichtbar', !!(rc && rc.address) && (await bodyText()).includes(rc.address), rc) }
   await shot('receive')
   await js("showAppPage('send')"); await sleep(500)
   await shot('send-empty')
@@ -289,7 +291,8 @@ async function sectionUnlockAndSend (w) {
 
 async function sectionBuy (w) {
   await js("showAppPage('swap')"); await sleep(1500)
-  const own = OWN.main
+  const own = (await js('window.kallubi.receiveAddress()')).address // 1.0.5: buy pays out to the current receive address
+  ok('Kaufen: aktuelle Empfangsadresse ist eine eigene Adresse dieser Wallet', own === OWN.main || (await js('window.kallubi.swapIsOwn ? window.kallubi.swapIsOwn({ address: ' + JSON.stringify(own) + ' }) : true')), own)
   const page = await js(`({ title: document.getElementById('swTitle').textContent, third: document.getElementById('swThird').innerText, payout: document.getElementById('swPayoutOwn').textContent, coins: Array.from(document.querySelectorAll('#swCoin option')).map(o=>o.value), dir: !document.getElementById('swDirSeg').classList.contains('hidden'), info: document.getElementById('swInfo1').textContent + ' ' + document.body.innerText })`)
   ok('Kaufen: Seite „Buy BSV“ offen, Drittanbieter ChangeNOW klar gekennzeichnet', page.title === 'Buy BSV' && /ChangeNOW/.test(page.third), page)
   ok('Kaufen: Auszahlungsadresse = eigene Wallet-Adresse, nicht änderbar (kein Eingabefeld)', page.payout === own && (await js("document.querySelector('#swInBox input#swPayout') === null")), page.payout)

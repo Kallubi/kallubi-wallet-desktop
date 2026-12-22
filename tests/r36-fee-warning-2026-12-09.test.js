@@ -109,5 +109,5 @@ test('Einbau: Hinweis im Bestaetigungsdialog, kein Zusatz-Klick, Senden/Gebuehr/
   assert.ok(!/sendYes'\)\.disabled\s*=\s*fw/.test(r)) // kein Sperren/Extra-Klick durch den Hinweis
   assert.ok(/feeRate >= 100 && feeRate <= 5000/.test(r)) // Satzgrenze der Oberflaeche unveraendert
   assert.ok(/MAX_FEE_SATS = 10000/.test(read('wallet-config.cjs')) && /MAX_FEE_RATE = 5000/.test(read('wallet-config.cjs')))
-  assert.ok(read('package.json').includes('"version": "1.0.4"'))
+  assert.ok(read('package.json').includes('"version": "1.0.5"'))
 })

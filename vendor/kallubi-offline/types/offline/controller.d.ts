@@ -66,6 +66,11 @@ export interface StoredSigner {
     setHex: string;
     pairedAt: number;
     changeCursor: number;
+    /** Account pairings: highest receive / change index seen as used on the chain (-1 = none). */
+    recvUsed?: number;
+    /** Account pairings: highest receive index the wallet has ever SHOWN (always counted, even if the chain says unused). */
+    recvShown?: number;
+    chgUsed?: number;
 }
 export interface StoredPending {
     requestIdHex: string;
@@ -93,6 +98,10 @@ export interface SignerView {
     pairedAt: number;
     receiveAddresses: string[];
     changeAddresses: string[];
+    /** "account": addresses are derived without limit (receiveAddresses is the current window); "list": fixed old set. */
+    kind: "account" | "list";
+    /** Account pairings: highest receive index the wallet has shown so far (-1 = none); see noteReceiveShown. */
+    receiveShown?: number;
 }
 export interface FundsView {
     total: bigint;
@@ -136,8 +145,18 @@ export declare class OfflineController {
     private serial;
     private load;
     private save;
+    private accountOf;
+    /** Window of an account pairing: everything up to the last known use plus the gap (receive), and the change cursor. */
+    private windowOf;
     private setOf;
     private view;
+    /** Account pairings: receive addresses from..from+count-1, derived on demand (public data only). */
+    receiveAt(signerId: string, from: number, count: number): Promise<string[]>;
+    /**
+     * Account pairings: remembers the highest receive index the wallet has shown, so balance, coins and sending always
+     * include every address up to it (no gap limit). Only grows. Address-set pairings count their whole list anyway.
+     */
+    noteReceiveShown(signerId: string, index: number): Promise<number>;
     signers(): Promise<SignerView[]>;
     /** Strictly parses a scanned address set WITHOUT storing it (the user compares the words first). */
     preview(raw: Uint8Array): SignerView;
@@ -146,6 +165,11 @@ export declare class OfflineController {
     remove(id: string): Promise<void>;
     /** Wipes all stored offline data (watch-only data only; no key, no funds). */
     reset(): Promise<void>;
+    /**
+     * Account pairings: gap scan of both chains with ONE bulk used-query per round (the window grows until the last
+     * ACCOUNT_GAP addresses of each chain are unused). Updates the stored "used" marks; returns the final window set.
+     */
+    private scanAccount;
     private fundsOf;
     funds(signerId: string): Promise<FundsView>;
     /** Builds the unsigned request from FRESH chain data and stores it as pending. Nothing is signed or sent. */

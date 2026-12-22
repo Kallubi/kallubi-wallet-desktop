@@ -24,10 +24,44 @@ function coded (code) { const e = new Error(code); e.code = code; e.offlineCoded
 function defaultDir () { return path.join(os.homedir(), '.kallubi-bsv-wallet', 'offline') }
 
 /** Atomarer Datei-Speicher (0700/0600). Schlüsselname wird auf einen sicheren Dateinamen abgebildet. */
-function fileKv (dir) {
+/** N8: Offline-Ablage verschlüsseln, wenn das Betriebssystem einen Schlüsselspeicher hat (Windows: DPAPI über safeStorage).
+ *  Unter Windows schützt der Dateimodus 0600 nicht. Ohne verfügbare Verschlüsselung bleibt der bisherige Klartext (nur Entwicklung/Test ohne Electron).
+ *  Gespeichert wird { kallubiEnc: 1, data: base64 }. Alte Klartext-Dateien werden beim Lesen weiter gelesen und beim nächsten Schreiben verschlüsselt. */
+function osCrypt () {
+  try {
+    const ss = require('electron').safeStorage
+    if (ss && typeof ss.isEncryptionAvailable === 'function' && ss.isEncryptionAvailable() && typeof ss.encryptString === 'function' && typeof ss.decryptString === 'function') return ss
+  } catch (e) { /* kein Electron oder noch nicht bereit */ }
+  return null
+}
+
+function fileKv (dir, crypt) {
   function fileOf (key) {
     if (typeof key !== 'string' || !/^[A-Za-z0-9._-]{1,64}$/.test(key)) throw coded('OTHER')
     return path.join(dir, key + '.json')
+  }
+  function box () { return crypt === undefined ? osCrypt() : crypt }
+  function unwrap (raw) {
+    let parsed = null
+    try { parsed = JSON.parse(raw) } catch (e) { return raw }
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed) || parsed.kallubiEnc !== 1) return raw
+    const ss = box()
+    if (!ss || typeof parsed.data !== 'string') throw new off.KsError('STORE_CORRUPT', 'stored offline data is unreadable (encrypted)')
+    try { return ss.decryptString(Buffer.from(parsed.data, 'base64')) } catch (e) { throw new off.KsError('STORE_CORRUPT', 'stored offline data is unreadable (encrypted)') }
+  }
+  function wrap (value) {
+    const ss = box()
+    if (!ss) return value
+    return JSON.stringify({ kallubiEnc: 1, data: ss.encryptString(value).toString('base64') })
+  }
+  function writeAtomic (f, text) {
+    fs.mkdirSync(dir, { recursive: true, mode: 0o700 })
+    try { fs.chmodSync(dir, 0o700) } catch (e) { /* egal */ }
+    const tmp = f + '.' + crypto.randomBytes(6).toString('hex') + '.tmp'
+    const fd = fs.openSync(tmp, 'w', 0o600)
+    try { fs.writeSync(fd, text); fs.fsyncSync(fd) } finally { fs.closeSync(fd) }
+    fs.renameSync(tmp, f)
+    try { fs.chmodSync(f, 0o600) } catch (e) { /* egal */ }
   }
   return {
     async get (key) {
@@ -35,28 +69,27 @@ function fileKv (dir) {
       if (!fs.existsSync(f)) return null
       const st = fs.statSync(f)
       if (!st.isFile() || st.size > 1024 * 1024) throw new off.KsError('STORE_CORRUPT', 'stored offline data is unreadable (size)')
-      return fs.readFileSync(f, 'utf8')
+      const raw = fs.readFileSync(f, 'utf8')
+      const plain = unwrap(raw)
+      if (plain === raw && box()) {
+        try { writeAtomic(f, wrap(plain)) } catch (e) { /* Lesen bleibt gültig, Verschlüsseln beim nächsten Schreiben */ }
+      }
+      return plain
     },
     async set (key, value) {
       const f = fileOf(key)
       if (typeof value !== 'string' || value.length > 1024 * 1024) throw coded('OTHER')
-      fs.mkdirSync(dir, { recursive: true, mode: 0o700 })
-      try { fs.chmodSync(dir, 0o700) } catch (e) { /* egal */ }
-      const tmp = f + '.' + crypto.randomBytes(6).toString('hex') + '.tmp'
-      const fd = fs.openSync(tmp, 'w', 0o600)
-      try { fs.writeSync(fd, value); fs.fsyncSync(fd) } finally { fs.closeSync(fd) }
-      fs.renameSync(tmp, f)
-      try { fs.chmodSync(f, 0o600) } catch (e) { /* egal */ }
+      writeAtomic(f, wrap(value))
     }
   }
 }
 
 /** Protokoll-Netz → Daten-Netz der Wallet ('test' | 'main'); Regtest und alles andere: nie. Mainnet nur mit der Freigabe (sonst MAINNET_REFUSED). */
-/* R3 (3.12.2026, Punkt 13, gleich wie Android EXPO_PUBLIC_KALLUBI_OFFLINE_MAINNET): Offline-Signer im Mainnet bleibt AUS,
-   bis der echte Mainnet-Test (KB-54) gemacht und freigegeben ist. Nur mit KALLUBI_OFFLINE_MAINNET=1 UND der Protokoll-Freigabe. */
+/* R3 (3.12.2026, Punkt 13) / 1.0.5: Offline-Signer im Mainnet ist ab 1.0.5 AN (Bau-Konstante unten, wie Android-Standard).
+   Zusätzlich nötig: Protokoll-Freigabe MAINNET_ENABLED im gemeinsamen Code. */
 /* OK B1 (3.12.): in der verpackten App ist der Schalter eine feste Bau-Konstante (wie Android) – die Umgebungsvariable
    wirkt dort NIE (kein Einschalten per Verknüpfung oder „Anleitung“ von Dritten). Nur beim Entwickeln/Testen aus dem Quellordner zählt sie. */
-const BUILD_OFFLINE_MAINNET = false // erst nach dem echten Mainnet-Test (KB-54) und Freigabe auf true und neu bauen
+const BUILD_OFFLINE_MAINNET = true // 1.0.5: Offline senden im Mainnet AN (Mainnet-Test KB-54 bestanden, Freigabe 12.12.2026); zusaetzlich nötig: Protokoll-Freigabe MAINNET_ENABLED
 function appIsPackaged () {
   try { const e = require('electron'); return !!(e && typeof e === 'object' && e.app && e.app.isPackaged) } catch (e) { return false }
 }
@@ -170,7 +203,7 @@ function createOfflineService (deps) {
   const lastFrame = { pair: '', answer: '' }
 
   function signerJson (s) {
-    return { id: s.id, name: s.name, label: s.label, network: s.network, fingerprint: s.fingerprint, pairedAt: s.pairedAt, receiveAddresses: s.receiveAddresses, changeAddresses: s.changeAddresses }
+    return { id: s.id, name: s.name, label: s.label, network: s.network, fingerprint: s.fingerprint, pairedAt: s.pairedAt, receiveAddresses: s.receiveAddresses, changeAddresses: s.changeAddresses, kind: s.kind }
   }
   function pendingJson (p) {
     return { requestIdHex: p.requestIdHex, signerId: p.signerId, signerName: p.signerName, to: p.to, amount: str(p.amount), fee: str(p.fee), fingerprint: p.fingerprint, createdAt: p.createdAt, expiresAt: p.expiresAt, expired: p.expired, status: p.status, txid: p.txid }
@@ -253,6 +286,25 @@ function createOfflineService (deps) {
     },
     remove (id) { return guard(async function () { await ctl.remove(String(id)); return { ok: true } }) },
     reset () { return guard(async function () { await ctl.reset(); return { ok: true } }) },
+    /** 1.0.5: receive address to show for a paired signer (rotates inside the set; see wallet-receive.cjs offlineCheck). */
+    receive (id, store) {
+      return guard(async function () {
+        const s = (await ctl.signers()).filter(function (x) { return x.id === String(id) })[0]
+        if (!s) throw new off.KsError('UNKNOWN_SIGNER', 'unknown signer')
+        const net = walletNetOf(s.network)
+        if (!walletNet || net !== walletNet) throw coded('NET_MISMATCH')
+        const r = await require('./wallet-receive.cjs').offlineCheck(s.receiveAddresses, {
+          isUsed: function (a) { return deps.chain.addressesUsed(a, net) },
+          // 1.0.5 final round: a hit ahead of the shown range needs a real history entry; account pairings also keep the shown index in
+          // the signer store (counted by the signer balance even while the wallet is locked)
+          hasHistory: function (a) { return deps.chain.history(a, net, 1).then(function (l) { return Array.isArray(l) && l.some(function (x) { return x && /^[0-9a-f]{64}$/i.test(String(x.txid || '')) }) }) },
+          noteShown: s.kind === 'account' ? function (i) { return ctl.noteReceiveShown(s.id, i) } : undefined,
+          getPersisted: function (first) { return Math.max(store && store.get ? (Number(store.get(first)) || 0) : 0, s.kind === 'account' && Number.isInteger(s.receiveShown) ? s.receiveShown : 0) },
+          savePersisted: function (first, i) { if (store && store.save) store.save(first, i) }
+        }, s.kind === 'account' ? function (from) { return ctl.receiveAt(s.id, from, 20) } : undefined)
+        return Object.assign({ ok: true }, r)
+      })
+    },
     funds (id) {
       return guard(async function () {
         const f = await ctl.funds(String(id))

@@ -23,6 +23,16 @@ const scan = require('./wallet-scan.cjs')
 const pending = require('./wallet-pending.cjs')
 const paths = require('./wallet-paths.cjs')
 const changeMod = require('./wallet-change.cjs')
+const recvMod = require('./wallet-receive.cjs')
+/** N10 (F3): index on the receive chain base/0/i, -1 otherwise. */
+function recvIdx (p, base) {
+  const pre = base + '/0/'
+  if (typeof p !== 'string' || p.indexOf(pre) !== 0) return -1
+  const rest = p.slice(pre.length)
+  if (!/^\d+$/.test(rest)) return -1
+  const i = Number(rest)
+  return Number.isSafeInteger(i) ? i : -1
+}
 
 const DIR = path.join(os.homedir(), '.kallubi-bsv-wallet')
 
@@ -155,6 +165,10 @@ async function fundsForSession (session, opts) {
   let changeBase = null // r8: Wechselgeld-Basis (null = Wallet ohne HD-Kette)
   let changeUsedMax = -1 // höchster benutzter Index der Wechselgeld-Kette laut Gap-Suche
   const changeAddrs = [] // r8: alle eigenen Wechselgeld-Adressen (Zähler + benutzte) – für den Verlauf
+  const recvBase = recvMod.receiveBaseFor(session) // 1.0.5: rotating receive chain (null = fixed address)
+  let recvUsedMax = -1
+  const recvHits = [] // N10 (F3): { i, a } receive-chain hits (unconfirmed "used" answers)
+  let recvKUsed = false
 
   function addCand (pth, priv, address) {
     if (!address || cand.has(address)) return
@@ -200,6 +214,14 @@ async function fundsForSession (session, opts) {
       }
     }
 
+    // 1.0.5: every receive address 0..cursor (incl. the one shown right now) is always a candidate, also before the scan marks it used
+    if (recvBase) {
+      const rc = Math.min(Math.max(-1, Number.isInteger(opts.receiveCursor) ? opts.receiveCursor : -1), recvMod.MAX_RECEIVE_INDEX - 1)
+      for (let i = 0; i <= rc; i++) {
+        try { const p = recvMod.receivePath(recvBase.base, i); addCand(p, null, kr.address(p)) } catch (e) { errors.push('Empfangs-Ableitung: ' + e.message) }
+      }
+    }
+
     // Gap-Suche je Konto. Nachtrag 9: schon als benutzt bekannte Adressen werden nicht erneut abgefragt (benutzt bleibt benutzt);
     // gefragt wird nur der Rest – meist nur die letzten 20 je Kette. Konten laufen parallel (Takt + Limit in wallet-chain.cjs).
     const isUsed = async function (addrs) {
@@ -218,6 +240,11 @@ async function fundsForSession (session, opts) {
     for (const r of scanned) {
       if (r.error) { errors.push('Adress-Suche ' + r.base + ': ' + r.error.message); continue }
       const hits = r.hits
+      if (recvBase && r.base === recvBase.base) {
+        recvUsedMax = recvMod.usedMaxFromRows(hits.filter(function (h) { return h.chain === 0 }), r.base)
+        // N10 (F3): receive hits of the gap scan; afterFunds/confirmFunds moves the shown address only with a confirmed history entry
+        hits.forEach(function (h) { const i = recvIdx(h.path, r.base); if (i >= 0) recvHits.push({ i: i, a: h.address }) })
+      }
       if (changeBase && r.base === changeBase) {
         changeUsedMax = changeMod.usedMaxFromHits(hits, r.base)
         hits.forEach(function (h) { if (h.chain === 1 && changeAddrs.indexOf(h.address) < 0) changeAddrs.push(h.address) })
@@ -227,6 +254,39 @@ async function fundsForSession (session, opts) {
         used.add(h.address)
         if (!newKnown.some(function (x) { return x.address === h.address })) newKnown.push({ address: h.address, path: h.path })
       })
+    }
+    // 1.0.5 final round: receive addresses handed out before (saved cursor) but beyond the gap scan's reach are asked too, so a payment
+    // there also moves the shown address on (the balance counts them anyway, see receiveCursor above). Normally nothing to ask.
+    if (recvBase && !errors.length) {
+      const rc = Math.min(Math.max(-1, Number.isInteger(opts.receiveCursor) ? opts.receiveCursor : -1), recvMod.MAX_RECEIVE_INDEX - 1)
+      const from = recvUsedMax + scan.allowedGap(opts.gap) + 1
+      if (rc >= from) {
+        try {
+          for (let s = from; s <= rc; s += cfg.WOC_BULK_MAX) {
+            const group = []
+            for (let i = s; i <= Math.min(rc, s + cfg.WOC_BULK_MAX - 1); i++) { const p = recvMod.receivePath(recvBase.base, i); group.push({ i: i, path: p, address: kr.address(p) }) }
+            const m = await isUsed(group.map(function (g) { return g.address }))
+            group.forEach(function (g) {
+              if (!(m instanceof Map) || !m.has(g.address)) throw new Error('Verlauf unbekannt (Antwort unvollständig)')
+              if (!(Number(m.get(g.address)) > 0)) return
+              if (g.i > recvUsedMax) recvUsedMax = g.i
+              recvHits.push({ i: g.i, a: g.address })
+              used.add(g.address)
+              if (!newKnown.some(function (x) { return x.address === g.address })) newKnown.push({ address: g.address, path: g.path })
+            })
+          }
+        } catch (e) { errors.push('Empfangs-Suche: ' + e.message) }
+      }
+    }
+    // 1.0.5: Kallubi original wallets – has the Kallubi address itself been used? (decides when the receive screen moves to the BIP44 chain)
+    if (recvBase && recvBase.kallubi) {
+      try {
+        const ka = kr.address('kallubi')
+        const m = await isUsed([ka])
+        if (!m.has(ka)) throw new Error('Verlauf unbekannt (Antwort unvollständig)')
+        recvKUsed = Number(m.get(ka)) > 0
+        if (recvKUsed) used.add(ka)
+      } catch (e) { errors.push('Kallubi-Adresse: ' + e.message) }
     }
     if (!errors.length) saveKnown(id, newKnown)
   }
@@ -246,6 +306,21 @@ async function fundsForSession (session, opts) {
     if (!utxoMemo) { utxoMemo = new Map(); utxoMemos.set(session, utxoMemo) }
     const todo = addresses.filter(function (address) { return (bal.get(address) || 0) !== 0 || pending.hasPending(address, net) })
     const got = new Array(todo.length)
+    // 1.0.5: UTXO lists that must come from the network are fetched together (bulk route, 20 addresses per request) instead of one
+    // request per funded address. Same strict parsing; any problem → the previous per-address request for that address.
+    const bulkRaw = new Map()
+    if (typeof chain.utxosBulk === 'function') {
+      const need = todo.filter(function (address) {
+        const hit = utxoMemo.get(address)
+        return !(!opts.fresh && hit && hit.sats === (bal.get(address) || 0) && Date.now() - hit.at <= UTXO_REUSE_MS && !pending.hasPending(address, net))
+      })
+      if (need.length) {
+        try {
+          const m = await chain.utxosBulk(need, net)
+          if (m && typeof m.get === 'function') need.forEach(function (a) { if (Array.isArray(m.get(a))) bulkRaw.set(a, m.get(a)) })
+        } catch (e) { /* per-address requests below */ }
+      }
+    }
     await mapLimit(todo, cfg.MAX_CONCURRENT_REQUESTS, async function (address, i) {
       try {
         const b = bal.get(address) || 0
@@ -255,7 +330,7 @@ async function fundsForSession (session, opts) {
         // nichts lokal offen ist und sie höchstens UTXO_REUSE_MS alt ist. Senden/Max holen IMMER frisch (opts.fresh).
         if (!opts.fresh && hit && hit.sats === b && Date.now() - hit.at <= UTXO_REUSE_MS && !pending.hasPending(address, net)) raw = hit.raw
         else {
-          raw = await chain.utxosRaw(address, net)
+          raw = bulkRaw.has(address) ? bulkRaw.get(address) : await chain.utxosRaw(address, net)
           utxoMemo.set(address, { sats: b, at: Date.now(), raw: raw })
         }
         got[i] = { address: address, utxos: pending.applyPendingToUtxos(address, net, raw) }
@@ -287,7 +362,8 @@ async function fundsForSession (session, opts) {
     sources: sources,
     addresses: addresses.length,
     errors: errors,
-    change: changeBase ? { base: changeBase, usedMax: changeUsedMax, addresses: changeAddrs } : null
+    change: changeBase ? { base: changeBase, usedMax: changeUsedMax, addresses: changeAddrs } : null,
+    receive: recvBase ? { base: recvBase.base, usedMax: recvUsedMax, kallubiUsed: recvKUsed, hits: recvHits } : null
   }
 }
 
@@ -298,6 +374,7 @@ function publicFunds (f) {
     sats: f.complete ? f.sats : null,
     addresses: f.addresses,
     errors: f.errors.slice(0, 5),
+    receive: f.receiveShown ? { address: f.receiveShown.address, path: f.receiveShown.path || null, index: f.receiveShown.index, rotating: !!f.receiveShown.rotating } : null,
     rows: f.sources.map(function (x) {
       return { path: x.path, address: x.address, total: x.sats, utxos: x.utxos.length, pendingLocal: x.utxos.some(function (u) { return u.status === 'pending-local' }) }
     })
@@ -574,6 +651,8 @@ function sessionAddresses (session) {
   verifiedKnown(session, net).forEach(function (a) { set.add(a) })
   // r8: eigene Wechselgeld-Adressen (Zähler + benutzte), damit Verlauf/Betragsrichtung Wechselgeld als „eigen“ erkennen
   ;(Array.isArray(session.changeAddrs) ? session.changeAddrs : []).forEach(function (a) { if (typeof a === 'string') set.add(a) })
+  // 1.0.5: rotating receive addresses 0..shown (derived from the seed in wallet-receive.cjs)
+  ;(Array.isArray(session.receiveAddrs) ? session.receiveAddrs : []).forEach(function (a) { if (typeof a === 'string') set.add(a) })
   return Array.from(set)
 }
 

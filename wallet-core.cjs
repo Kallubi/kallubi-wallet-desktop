@@ -300,11 +300,11 @@ async function prepareSend(opts) {
     outputs: recs.map(function (r) { return { scriptHex: new P2PKH().lock(r.address).toHex(), sats: r.satoshis } })
       .concat(change > 0 ? [{ scriptHex: new P2PKH().lock(changeAddr).toHex(), sats: change }] : [])
   })
-  // Prüfung 2026-11: jede Signatur unabhängig gegen eigenen Betrag + eigenes Sperrskript prüfen (BIP143/FORKID, Sighash 0x41)
+  // Prüfung 2026-11: jede Signatur separat gegen eigenen Betrag + eigenes Sperrskript prüfen (BIP143/FORKID, Sighash 0x41)
   verifySignedInputs(built.raw, chosenWork.map(function (w) {
     return { satoshis: utxoId(w.u).value, lockingScriptHex: new P2PKH().lock(w.address).toHex() }
   }))
-  // r8: der Wechselgeld-Ausgang muss an die unabhängig neu aus dem Seed abgeleitete Adresse gehen (nicht an einen Empfänger, richtiger Betrag)
+  // r8: der Wechselgeld-Ausgang muss an die separat neu aus dem Seed abgeleitete Adresse gehen (nicht an einen Empfänger, richtiger Betrag)
   if (changeOpt) {
     changeMod.verifyChangeOutput(built.raw, { rederive: opts.rederive, path: changeOpt.path, address: changeAddr, recipientCount: recs.length, changeSats: change })
   }
@@ -316,9 +316,24 @@ async function prepareSend(opts) {
 
 async function buildSigned(chosenWork, recs, change, changeAddr, network) {
   const tx = new Transaction()
+  // 1.0.5: source transactions are fetched in parallel (at most 3 at a time) instead of one after the other; each is still verified
+  // exactly as before (txid, amount, locking script). Inputs keep their order.
+  const sourceTxs = new Array(chosenWork.length)
+  {
+    let next = 0
+    let failed = null
+    const workers = Array.from({ length: Math.min(3, chosenWork.length) }, async function () {
+      while (next < chosenWork.length && !failed) {
+        const i = next++
+        try { sourceTxs[i] = await loadSourceTx(utxoId(chosenWork[i].u), chosenWork[i].address, network) } catch (e) { failed = failed || e }
+      }
+    })
+    await Promise.all(workers)
+    if (failed) throw failed
+  }
   for (let i = 0; i < chosenWork.length; i++) {
     const id = utxoId(chosenWork[i].u)
-    const sourceTransaction = await loadSourceTx(id, chosenWork[i].address, network)
+    const sourceTransaction = sourceTxs[i]
     tx.addInput({
       sourceTransaction: sourceTransaction,
       sourceOutputIndex: id.vout,

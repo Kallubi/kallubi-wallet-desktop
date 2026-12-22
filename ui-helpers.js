@@ -151,20 +151,81 @@
    * Gleiche Regeln und gleiche Ergebnisse wie Android src/services/amountInput.ts (Paritätstest).
    * Ergebnis: { ok, sats, err }  err: 'empty' | 'format' | 'satsInt' | 'decimals' | 'zero' | 'price' | 'tooBig'
    */
+  /**
+   * i18n-105: Betrag in allen Sprachen lesen. Liefert { whole, frac } (nur Ziffern, frac '' = keine Nachkommastellen)
+   * oder { err: 'format' | 'ambiguous' }.
+   * - Komma UND Punkt als Dezimaltrenner.
+   * - Leerzeichen (auch geschützt \u00a0, schmal \u202f, dünn \u2009) sind nur Tausendertrenner; Gruppen müssen stimmen (1–3 Ziffern, dann 3er-Gruppen).
+   * - Kommen Punkt und Komma beide vor, ist der letzte der Dezimaltrenner, der andere ein Tausendertrenner (1.234,5 / 1,234.5).
+   * - Ein einzelner Trenner mit genau 3 Ziffern danach und 1–3 Ziffern davor (nicht 0) ist mehrdeutig (1.000 = 1 oder 1000?) → 'ambiguous'.
+   * - Ein Trennerzeichen mehrfach ohne das andere (1.000.000) gilt als Tausendertrenner, wenn die Gruppen stimmen.
+   * - Ziffern nur 0–9.
+   */
+  function splitAmountText (str) {
+    var raw = String(str == null ? '' : str).trim()
+    if (!raw) return { err: 'empty' }
+    if (!/^[0-9.,\s\u00a0\u202f\u2009]+$/.test(raw)) return { err: 'format' }
+    var hasSpace = /[\s\u00a0\u202f\u2009]/.test(raw)
+    var groupsOk = function (intPart, seps) {
+      // intPart: Ziffern + Tausendertrenner (Leerzeichen und/oder seps)
+      var cls = '[\\s\\u00a0\\u202f\\u2009' + seps.replace('.', '\\.') + ']'
+      if (!new RegExp(cls).test(intPart)) return /^\d+$/.test(intPart)
+      var parts = intPart.split(new RegExp(cls))
+      var used = intPart.match(new RegExp(cls, 'g')) || []
+      var kinds = {}
+      used.forEach(function (c) { kinds[/[\s\u00a0\u202f\u2009]/.test(c) ? ' ' : c] = 1 })
+      if (Object.keys(kinds).length > 1) return false
+      if (!/^[1-9]\d{0,2}$/.test(parts[0])) return false
+      for (var i = 1; i < parts.length; i++) if (!/^\d{3}$/.test(parts[i])) return false
+      return true
+    }
+    var strip = function (s) { return s.replace(/[\s\u00a0\u202f\u2009.,]/g, '') }
+    var dots = (raw.match(/\./g) || []).length, commas = (raw.match(/,/g) || []).length
+    var decPos = -1, groupSeps = ''
+    if (dots && commas) {
+      decPos = Math.max(raw.lastIndexOf('.'), raw.lastIndexOf(','))
+      var decCh = raw[decPos]
+      var other = decCh === '.' ? ',' : '.'
+      if ((decCh === '.' ? dots : commas) !== 1) return { err: 'format' }
+      groupSeps = other
+    } else if (dots + commas === 1) {
+      var p = Math.max(raw.lastIndexOf('.'), raw.lastIndexOf(','))
+      var left = raw.slice(0, p), right = raw.slice(p + 1)
+      if (!hasSpace && /^\d{3}$/.test(right) && /^[1-9]\d{0,2}$/.test(left)) return { err: 'ambiguous' }
+      decPos = p
+    } else if (dots + commas > 1) {
+      groupSeps = dots ? '.' : ','
+      if (!groupsOk(raw, groupSeps)) return { err: 'format' }
+      return { whole: strip(raw), frac: '' }
+    }
+    var intPart = decPos < 0 ? raw : raw.slice(0, decPos)
+    var frac = decPos < 0 ? '' : raw.slice(decPos + 1)
+    if (!/^\d*$/.test(frac)) return { err: 'format' }
+    if (intPart === '' && decPos >= 0) intPart = '0'
+    if (hasSpace || groupSeps) { if (!groupsOk(intPart, groupSeps)) return { err: 'format' } }
+    else if (!/^\d+$/.test(intPart)) return { err: 'format' }
+    return { whole: strip(intPart), frac: frac }
+  }
+  /** i18n-105: Eingabe (alle Sprachen) → maschinenlesbar mit Punkt, ohne Tausendertrenner; mehrdeutig/ungültig → null */
+  function amountMachine (str) {
+    var sp = splitAmountText(str)
+    if (sp.err || !/^\d+$/.test(sp.whole) || !/^\d*$/.test(sp.frac)) return null
+    var w = sp.whole.replace(/^0+(?=\d)/, '')
+    return sp.frac ? w + '.' + sp.frac : w
+  }
   function parseAmount (str, unit, price) {
-    var s = String(str == null ? '' : str).trim().replace(/\s+/g, '')
-    if (!s) return { ok: false, err: 'empty' }
+    var sp = splitAmountText(str)
+    if (sp.err) return { ok: false, err: sp.err }
     if (unit === 'sats') {
-      if (!/^\d+$/.test(s)) return { ok: false, err: /^\d+[.,]\d+$/.test(s) ? 'satsInt' : 'format' }
-      if (s.length > 16) return { ok: false, err: 'tooBig' }
-      var n = Number(s)
+      if (sp.frac !== '') return { ok: false, err: 'satsInt' }
+      if (sp.whole.length > 16) return { ok: false, err: 'tooBig' }
+      var n = Number(sp.whole)
       if (!Number.isSafeInteger(n) || n > 21e14) return { ok: false, err: 'tooBig' }
       if (n <= 0) return { ok: false, err: 'zero' }
       return { ok: true, sats: n }
     }
-    var m = /^(\d+)(?:[.,](\d*))?$/.exec(s)
-    if (!m) return { ok: false, err: 'format' }
-    var frac = m[2] || ''
+    var m = [null, sp.whole, sp.frac]
+    var frac = sp.frac
     if (unit === 'bsv') {
       if (frac.length > 8) return { ok: false, err: 'decimals' }
       if (m[1].length > 8) return { ok: false, err: 'tooBig' }
@@ -202,7 +263,19 @@
     if (r.ok && r.sats < MIN_SEND_SATS) return { ok: false, err: 'dust', sats: r.sats }
     return r
   }
-  function decSep (lang) { return lang === 'de' ? ',' : '.' }
+  /* i18n-105: Zahlen-/Datumsformat je gewählter Sprache (Intl). Ziffern immer 0–9 (numberingSystem latn). */
+  var NUM_LOCALE = { de: 'de-DE', en: 'en-US', 'zh-Hans': 'zh-CN', es: 'es-ES', 'pt-BR': 'pt-BR', ru: 'ru-RU', fr: 'fr-FR', ja: 'ja-JP', ko: 'ko-KR', tr: 'tr-TR', id: 'id-ID', vi: 'vi-VN' }
+  var DATE_LOCALE = { de: 'de-DE', en: 'en-GB', 'zh-Hans': 'zh-CN', es: 'es-ES', 'pt-BR': 'pt-BR', ru: 'ru-RU', fr: 'fr-FR', ja: 'ja-JP', ko: 'ko-KR', tr: 'tr-TR', id: 'id-ID', vi: 'vi-VN' }
+  function langKey (lang) { var l = String(lang == null ? '' : lang); if (l.toUpperCase() === 'DE') return 'de'; if (l.toUpperCase() === 'EN') return 'en'; return l }
+  function numLocale (lang) { return NUM_LOCALE[langKey(lang)] || 'en-US' }
+  function dateLocale (lang) { return DATE_LOCALE[langKey(lang)] || 'en-GB' }
+  function decSep (lang) {
+    var k = langKey(lang)
+    if (k === 'de') return ','
+    if (k === 'en' || !NUM_LOCALE[k]) return '.'
+    try { var p = new Intl.NumberFormat(NUM_LOCALE[k], { numberingSystem: 'latn' }).formatToParts(1.5); for (var i = 0; i < p.length; i++) if (p[i].type === 'decimal') return p[i].value } catch (e) {}
+    return '.'
+  }
   /** sats als Eingabetext in einer Einheit (für Einheitenwechsel: gleicher Wert, nur andere Einheit) */
   function amountInputText (sats, unit, price, lang) {
     if (!(sats > 0)) return ''
@@ -218,14 +291,14 @@
     }
     return ''
   }
-  function loc (lang) { return lang === 'de' ? 'de-DE' : 'en-US' }
+  function loc (lang) { return numLocale(lang) }
   /* Nur Anzeige: fehlende/ungültige Werte nie als „NaN“/„∞“ zeigen, Bruchteile von sats abschneiden */
   function dispSats (n) {
     if (n == null || n === '') return null
     var v = Math.trunc(Number(n))
     return isFinite(v) ? v : null
   }
-  function formatSats (n, lang) { var v = dispSats(n); return v == null ? '—' : v.toLocaleString(loc(lang)) + '\u00a0sats' }
+  function formatSats (n, lang) { var v = dispSats(n); return v == null ? '—' : v.toLocaleString(loc(lang), { numberingSystem: 'latn' }) + '\u00a0sats' }
   /** BSV immer mit 8 Nachkommastellen im Format der Sprache (DE: 0,75000000 – EN: 0.75000000) */
   function formatBsv (n, lang) {
     var v = dispSats(n)
@@ -234,9 +307,9 @@
     var a = Math.abs(v)
     var whole = Math.floor(a / 1e8)
     var frac = String(a % 1e8).padStart(8, '0')
-    return (neg ? '−' : '') + whole.toLocaleString(loc(lang)) + decSep(lang) + frac + '\u00a0BSV'
+    return (neg ? '−' : '') + whole.toLocaleString(loc(lang), { numberingSystem: 'latn' }) + decSep(lang) + frac + '\u00a0BSV'
   }
-  function formatNum (n, lang, maxFrac) { return Number(n).toLocaleString(loc(lang), { maximumFractionDigits: maxFrac == null ? 1 : maxFrac }) }
+  function formatNum (n, lang, maxFrac) { return Number(n).toLocaleString(loc(lang), { numberingSystem: 'latn', maximumFractionDigits: maxFrac == null ? 1 : maxFrac }) }
 
   /* ---------- r6 (Runde 2): Fremden Anzeigetext entschärfen (wie Android cleanText) ---------- */
   var UNSAFE = /[\u0000-\u001f\u007f-\u009f\u00ad\u061c\u180e\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff\ufff9-\ufffb]/g
@@ -408,15 +481,19 @@
   function formatFiat (amount, currency, lang) {
     amount = Number(amount)
     if (!isFinite(amount)) return '—'
-    var de = String(lang).toUpperCase() === 'DE'
+    var k = langKey(lang)
+    var de = k !== 'en' && decSep(k) === ','
     var abs = Math.abs(amount)
     var dec = abs > 0 && abs < 0.01 ? 4 : 2
     var parts = abs.toFixed(dec).split('.')
-    var body = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, de ? '.' : ',') + (de ? ',' : '.') + parts[1]
+    var grp
+    try { grp = Number(parts[0]).toLocaleString(numLocale(k), { numberingSystem: 'latn', maximumFractionDigits: 0 }) } catch (e) { grp = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, de ? '.' : ',') }
+    if (!/^\d+$/.test(parts[0])) grp = parts[0]
+    var body = grp + decSep(k) + parts[1]
     var sign = amount < 0 ? '\u2212' : ''
     var tiny = abs > 0 && abs < 0.0001
     var less = tiny ? '< ' : ''
-    var shown = tiny ? (de ? '0,0001' : '0.0001') : body
+    var shown = tiny ? '0' + decSep(k) + '0001' : body
     return currency === 'EUR' ? sign + less + shown + ' €' : sign + less + '$' + shown
   }
   /* Launch-Fix 9.12.2026 (Kallubi-OK): Hinweis bei auffaellig hoher Gebuehr – GLEICHE Schwellen wie Android feeHelper.feeWarning:
@@ -441,10 +518,21 @@
     en: { high: 'The fee is unusually high compared with the amount. Check it before you send.', veryHigh: 'Warning: the fee is very high compared with the amount. Check carefully that this is right.', blocked: 'Fee is above the safety limit ({max} sats) – sending will be blocked.' }
   }
   function feeWarningText (kind, lang) {
+    var xl = String(lang)
+    if (typeof KL !== 'undefined' && KL && KL.isExtra(xl)) {
+      var xt = KL.get(xl, 'feeWarn.' + kind)
+      if (typeof xt === 'string') return xt.replace('{max}', String(FEE_WARN_MAX_FEE_SATS))
+    }
     var t = FEE_WARN_TEXT[String(lang).toLowerCase() === 'de' ? 'de' : 'en'][kind]
     return t ? t.replace('{max}', String(FEE_WARN_MAX_FEE_SATS)) : ''
   }
-  var api = { feeWarning: feeWarning, feeWarningText: feeWarningText, FEE_WARN_MAX_FEE_SATS: FEE_WARN_MAX_FEE_SATS, formatFiat: formatFiat, maxDecimals: maxDecimals, limitAmountInput: limitAmountInput, parseDateTime: parseDateTime, foreignCoin: foreignCoin, COIN_LABEL: COIN_LABEL, addressProblem: addressProblem, addressErrorCode: addressErrorCode, MIN_FIAT_RATE: MIN_FIAT_RATE, MAX_FIAT_RATE: MAX_FIAT_RATE, usableRate: usableRate, MIN_PW: MIN_PW, pwStrength: pwStrength, addrGroups: addrGroups, sha256: sha256, isValidAddress: isValidAddress, parseAmount: parseAmount, parseSendAmount: parseSendAmount, MIN_SEND_SATS: MIN_SEND_SATS, MAX_FIAT_RATE_AGE_MS: MAX_FIAT_RATE_AGE_MS, amountInputText: amountInputText, AMOUNT_UNITS: AMOUNT_UNITS, DEFAULT_SEND_UNIT: DEFAULT_SEND_UNIT, SEND_UNIT_KEY: SEND_UNIT_KEY, isAmountUnit: isAmountUnit, parseSavedSendUnit: parseSavedSendUnit, formatSats: formatSats, formatBsv: formatBsv, formatNum: formatNum, parsePaymentUri: parsePaymentUri, cleanText: cleanText, MAX_QR_CHARS: MAX_QR_CHARS, nodeStatusView: nodeStatusView, nodeStatusLines: nodeStatusLines }
+  /* 1.0.5: Link zur Transaktion im Browser. Mainnet: Kallubi Explorer (wie Android), Testnet: oeffentlicher Test-Explorer. Nur 64 Hex-Zeichen werden uebernommen. */
+  function txUrl (network, txid) {
+    var id = /^[0-9a-fA-F]{64}$/.test(String(txid == null ? '' : txid)) ? String(txid).toLowerCase() : ''
+    if (network === 'main') return id ? 'https://kallubi-bsv-explorer.de/?tx=' + id : 'https://kallubi-bsv-explorer.de/'
+    return id ? 'https://test.whatsonchain.com/tx/' + id : 'https://test.whatsonchain.com/'
+  }
+  var api = { numLocale: numLocale, dateLocale: dateLocale, splitAmountText: splitAmountText, amountMachine: amountMachine, txUrl: txUrl, feeWarning: feeWarning, feeWarningText: feeWarningText, FEE_WARN_MAX_FEE_SATS: FEE_WARN_MAX_FEE_SATS, formatFiat: formatFiat, maxDecimals: maxDecimals, limitAmountInput: limitAmountInput, parseDateTime: parseDateTime, foreignCoin: foreignCoin, COIN_LABEL: COIN_LABEL, addressProblem: addressProblem, addressErrorCode: addressErrorCode, MIN_FIAT_RATE: MIN_FIAT_RATE, MAX_FIAT_RATE: MAX_FIAT_RATE, usableRate: usableRate, MIN_PW: MIN_PW, pwStrength: pwStrength, addrGroups: addrGroups, sha256: sha256, isValidAddress: isValidAddress, parseAmount: parseAmount, parseSendAmount: parseSendAmount, MIN_SEND_SATS: MIN_SEND_SATS, MAX_FIAT_RATE_AGE_MS: MAX_FIAT_RATE_AGE_MS, amountInputText: amountInputText, AMOUNT_UNITS: AMOUNT_UNITS, DEFAULT_SEND_UNIT: DEFAULT_SEND_UNIT, SEND_UNIT_KEY: SEND_UNIT_KEY, isAmountUnit: isAmountUnit, parseSavedSendUnit: parseSavedSendUnit, formatSats: formatSats, formatBsv: formatBsv, formatNum: formatNum, parsePaymentUri: parsePaymentUri, cleanText: cleanText, MAX_QR_CHARS: MAX_QR_CHARS, nodeStatusView: nodeStatusView, nodeStatusLines: nodeStatusLines }
   if (typeof module !== 'undefined' && module.exports) module.exports = api
   else root.KH = api
 })(typeof window !== 'undefined' ? window : this)

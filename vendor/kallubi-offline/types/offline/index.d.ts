@@ -13,6 +13,7 @@ export * from "./build.js";
 export * from "./random.js";
 export * from "./wallet.js";
 export * from "./controller.js";
+export * from "./account.js";
 export * from "./hex.js";
 export { KsError } from "../errors.js";
 export { hash160 } from "../address.js";

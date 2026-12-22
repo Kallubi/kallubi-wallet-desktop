@@ -7,10 +7,11 @@
 
 /* ---------------- Datenquelle für Adress-Daten (Saldo, UTXOs, Verlauf) ---------------- */
 /**
- * 'woc'     = WhatsOnChain (jetzt)
- * 'kallubi' = eigene Kallubi-API (später, sobald fertig). Fällt bei Fehlern auf FALLBACK zurück.
+ * 'kallubi' = eigene Kallubi-API (ab 1.0.5 Standard, nur Mainnet). Fällt bei Fehler, Zeitüberschreitung oder
+ *             unvollständiger Antwort (viele UTXOs / sehr langer Verlauf) automatisch auf DATA_FALLBACK zurück.
+ * 'woc'     = WhatsOnChain (Testnet immer; Mainnet nur noch als Rückfall)
  */
-const DATA_SOURCE = 'woc'
+const DATA_SOURCE = 'kallubi'
 const DATA_FALLBACK = 'woc'
 
 /** WhatsOnChain-API (bereits vorher benutzt) */
@@ -18,9 +19,9 @@ const WOC_API = {
   main: 'https://api.whatsonchain.com/v1/bsv/main',
   test: 'https://api.whatsonchain.com/v1/bsv/test'
 }
-/** Explorer-Links (nur zum Öffnen im Browser) */
+/** Explorer-Links (nur zum Öffnen im Browser). 1.0.5: Mainnet = Kallubi Explorer, Testnet = öffentlicher Test-Explorer. */
 const WOC_EXPLORER = {
-  main: 'https://whatsonchain.com',
+  main: 'https://kallubi-bsv-explorer.de',
   test: 'https://test.whatsonchain.com'
 }
 
@@ -28,8 +29,7 @@ const WOC_EXPLORER = {
  *  Endpunkte: GET /v1/bsv/main/address/{addr}/(balance|unspent|history),
  *            GET /v1/bsv/main/tx/{txid}[/hex], POST /v1/bsv/main/txs {txids}.
  *  Der Indexer selbst (z. B. :8791) ist nur loopback und wird hier NICHT direkt angesprochen.
- *  DATA_SOURCE bleibt 'woc', bis der Indexer steht und die Umschaltung freigegeben wird.
- *  Die Basis-URL ist schon gesetzt, damit genau EIN Schalter (DATA_SOURCE) reicht. */
+ *  Seit 1.0.5 erste Quelle für Mainnet (DATA_SOURCE = 'kallubi'), WhatsOnChain bleibt Rückfall. */
 const KALLUBI_API_BASE = 'https://node.kallubi-bsv-explorer.de'
 
 /* ---------------- Eigener Node (nur zum Senden) ---------------- */
@@ -70,10 +70,17 @@ const WOC_MIN_INTERVAL_MS = 350
 const RATE_BACKOFF_MS = Object.freeze([1000, 2000, 4000, 8000])
 /** Nachtrag 9: Retry-After vom Server wird befolgt, aber höchstens so lange gewartet. */
 const RATE_RETRY_AFTER_MAX_MS = 30000
+/** Own Kallubi API: shared request bucket below the server limit (60 at once, then 2/s per IP), bulk routes up to 20 addresses. */
+const KALLUBI_BURST = 55
+const KALLUBI_PER_SEC = 2.4
+const KALLUBI_BULK_MAX = 20
+const KALLUBI_BULK_RETRY_MS = 10 * 60 * 1000
 
 /* ---------------- Senden ---------------- */
 /** Lokal als "ausgegeben" gemerkte UTXOs werden nach dieser Zeit vergessen. */
 const PENDING_SPENT_TTL_MS = 2 * 60 * 60 * 1000
+// 1.0.5: Offline-Signer pairing hidden in the wallet UI for this release (code stays; true = entry points visible again)
+const OFFLINE_SIGNER_UI = false
 
 /* ---------------- Gebühr (größenabhängig) ---------------- */
 /** Gebührensätze in sat pro 1000 Byte (sat/kB). WhatsOnChain empfiehlt aktuell 100 sat/kB. */
@@ -143,6 +150,10 @@ module.exports = Object.freeze({
   WOC_MIN_INTERVAL_MS,
   RATE_BACKOFF_MS,
   RATE_RETRY_AFTER_MAX_MS,
+  KALLUBI_BURST,
+  KALLUBI_PER_SEC,
+  KALLUBI_BULK_MAX,
+  KALLUBI_BULK_RETRY_MS,
   GAP_LIMIT_RECEIVE,
   GAP_LIMIT_CHANGE,
   DEEP_SCAN_OPTIONS,
@@ -156,6 +167,7 @@ module.exports = Object.freeze({
   WOC_BULK_MAX,
   DUST_LIMIT_SATS,
   PENDING_SPENT_TTL_MS,
+  OFFLINE_SIGNER_UI,
   FEE_RATES,
   FEE_AUTO_POLICY_RATE,
   FEE_AUTO_MARGIN_PCT,

@@ -267,9 +267,9 @@
 
   /* ---------- M2: Verbindungs-Hinweis (sichtbar, solange der Daten-Dienst nicht antwortet) ---------- */
   var prevSetStatus = setStatus
-  setStatus = function (apiOk, priceOk) { // eslint-disable-line no-global-assign
-    prevSetStatus(apiOk, priceOk)
-    var b = $('netBanner'); if (b) b.classList.toggle('hidden', !!apiOk)
+  setStatus = function (apiOk, priceOk, pending) { // eslint-disable-line no-global-assign
+    prevSetStatus(apiOk, priceOk, pending)
+    var b = $('netBanner'); if (b) b.classList.toggle('hidden', !!apiOk || !!pending || !session)
   }
   var prevBalUi = setBalanceUi
   setBalanceUi = function (spendable) { // eslint-disable-line no-global-assign

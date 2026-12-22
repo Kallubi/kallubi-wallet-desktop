@@ -193,8 +193,8 @@ function isAllowedExternal(url) {
     const h = u.hostname.toLowerCase()
     if (h === 'x.com') return u.pathname === '/KallubiBSV' // r7: Support-Link („Auf X schreiben“), nur dieses Profil
     if (h === 'github.com') return u.pathname === '/Kallubi/kallubi-wallet-desktop' || u.pathname.indexOf('/Kallubi/kallubi-wallet-desktop/') === 0
-    // r10: Datendienst nur für Transaktionsseiten (/tx/<64 Hex>), Explorer: ?tx= nur mit gültiger txid – kein beliebiger Pfad/Parameter
-    if (h === 'whatsonchain.com' || h === 'test.whatsonchain.com') return /^\/tx\/[0-9a-fA-F]{64}$/.test(u.pathname) && !u.search && !u.hash
+    // r10/1.0.5: Test-Explorer nur für Transaktionsseiten (Mainnet geht über den Kallubi Explorer) (/tx/<64 Hex>), Explorer: ?tx= nur mit gültiger txid – kein beliebiger Pfad/Parameter
+    if (h === 'test.whatsonchain.com') return /^\/tx\/[0-9a-fA-F]{64}$/.test(u.pathname) && !u.search && !u.hash
     if (h === 'kallubi-bsv-explorer.de' || h.endsWith('.kallubi-bsv-explorer.de')) {
       const tx = u.searchParams.get('tx')
       return tx == null || /^[0-9a-fA-F]{64}$/.test(tx)
@@ -272,6 +272,14 @@ function unsafeNetEnv (env, packaged) {
 /** Meldetext (DE/EN) für den Start-Abbruch wegen unsicherer Umgebungsvariablen. */
 function unsafeNetEnvText (names, de) {
   const n = names.join(', ')
+  // i18n-105: de may also be a language code of an additional language
+  if (typeof de === 'string' && de !== 'de') {
+    try {
+      const KL = require('./locales/langs.js')
+      if (KL.isExtra(de)) return { title: KL.pick(de, 'startup.title', 'Kallubi Wallet startet nicht', 'Kallubi Wallet will not start'), body: KL.pick(de, 'startup.body', '', 'The environment variable {vars} is set. It could let foreign certificates read or change the wallet connection. Please remove the variable and start Kallubi again.').split('{vars}').join(n) }
+    } catch (e) { /* fall back to English */ }
+    de = false
+  }
   return de
     ? { title: 'Kallubi Wallet startet nicht', body: 'Die Umgebungsvariable ' + n + ' ist gesetzt. Damit könnten fremde Zertifikate die Verbindung der Wallet mitlesen oder verändern. Bitte die Variable entfernen und Kallubi neu starten.' }
     : { title: 'Kallubi Wallet will not start', body: 'The environment variable ' + n + ' is set. It could let foreign certificates read or change the wallet connection. Please remove the variable and start Kallubi again.' }

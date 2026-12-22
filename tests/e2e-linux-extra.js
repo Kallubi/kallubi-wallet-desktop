@@ -78,11 +78,11 @@ app.whenReady().then(async () => {
     // 1) Haftungshinweis beim ersten Start
     ok('Erster Start: Haftungshinweis ist sichtbar', await vis('discModal'))
     const discEn = await txt('discText')
-    ok('Haftungshinweis EN: keine Garantie, eigene Gefahr, nicht BSV Association', /no warranty/i.test(discEn) && /own risk/.test(discEn) && /not affiliated with the BSV Association/i.test(discEn) && /1\. As is, no warranty/.test(discEn) && /8\. Beta software/.test(discEn), discEn)
+    ok('Haftungshinweis EN: keine Garantie, eigene Gefahr, ohne BSV-Association-Hinweis', /no warranty/i.test(discEn) && /own risk/.test(discEn) && !/BSV Association/i.test(discEn) && /1\. As is, no warranty/.test(discEn) && /8\. Beta software/.test(discEn), discEn)
     await shot('01-disclaimer-en')
     await setLang('de')
     const discDe = await txt('discText')
-    ok('Haftungshinweis DE: Keine Garantie, eigene Gefahr, nicht BSV Association', /keine Gewährleistung/.test(discDe) && /eigenes Risiko/.test(discDe) && /nicht mit der BSV Association verbunden/.test(discDe) && /1\. Wie besehen/.test(discDe) && /8\. Beta-Software/.test(discDe) && (await txt('discTitle')) === 'Haftungsausschluss', discDe)
+    ok('Haftungshinweis DE: Keine Garantie, eigene Gefahr, ohne BSV-Association-Hinweis', /keine Gewährleistung/.test(discDe) && /eigenes Risiko/.test(discDe) && !/BSV Association/.test(discDe) && /1\. Wie besehen/.test(discDe) && /8\. Beta-Software/.test(discDe) && (await txt('discTitle')) === 'Haftungsausschluss', discDe)
     await shot('02-disclaimer-de')
     await js("document.getElementById('discOk').click()"); await sleep(300)
     ok('„Weiter“ schließt den Hinweis', !(await vis('discModal')))
@@ -91,10 +91,10 @@ app.whenReady().then(async () => {
 
     // 2) Fußzeile
     const footDe = await js("(document.querySelector('.foot[data-i18n=footNote]')||{}).textContent||''")
-    ok('Fußzeile DE: „ohne Gewähr · Nutzung auf eigene Gefahr · nicht BSV Association“', /ohne Gewähr/.test(footDe) && /eigene Gefahr/.test(footDe) && /nicht BSV Association/.test(footDe), footDe)
+    ok('Fußzeile DE: „ohne Gewähr · Nutzung auf eigene Gefahr · ohne BSV-Association-Hinweis“', /ohne Gewähr/.test(footDe) && /eigene Gefahr/.test(footDe) && !/BSV Association/.test(footDe), footDe)
     await setLang('en')
     const footEn = await js("(document.querySelector('.foot[data-i18n=footNote]')||{}).textContent||''")
-    ok('Fußzeile EN: no warranty · own risk · not BSV Association', /no warranty/.test(footEn) && /own risk/.test(footEn) && /not BSV Association/.test(footEn), footEn)
+    ok('Fußzeile EN: no warranty · own risk · no BSV Association note', /no warranty/.test(footEn) && /own risk/.test(footEn) && !/BSV Association/.test(footEn), footEn)
     await js("document.getElementById('btnDE').click()"); await sleep(250)
     ok('DE-Knopf schaltet um (Titel „Entsperren“)', /Entsperren/.test(await txt('btnUnlock')), await txt('btnUnlock'))
     await js("document.getElementById('btnEN').click()"); await sleep(250)
@@ -155,7 +155,10 @@ app.whenReady().then(async () => {
     // 5) Empfangen
     await js("showAppPage('receive')"); await sleep(800)
     const recv = await js("({ a: document.getElementById('recvAddr').textContent, qr: !!document.querySelector('#qr img, #qr canvas, #qr svg') })")
-    ok('Empfangen: eigene Adresse + QR-Bild', recv.a === FUND_ADDR && recv.qr, recv)
+    // 1.0.5: rotating receive address. New wallet = Kallubi original address; once it is used, the first unused BIP44 receive address of the same seed is shown.
+    const rcX = await js('window.kallubi.receiveAddress()')
+    const ownX = [0, 1].map(function (i) { return derive.deriveBip32(words.join(' '), '', "m/44'/0'/0'/0/" + i, 'test').address })
+    ok('Empfangen: eigene rotierende Empfangsadresse (BIP44 m/44\'/0\'/0\'/0/0 oder …/0/1 dieser Wallet) + QR-Bild', ownX.indexOf(recv.a) >= 0 && rcX && rcX.address === recv.a && recv.qr, { recv: recv, current: rcX, own: ownX })
     await shot('08-receive')
 
     // 6) Senden (Testnet, gefälscht)

@@ -1,6 +1,6 @@
 {
   "name": "kallubi-bsv-wallet",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "description": "Kallubi BSV Wallet",
   "main": "main.js",
   "author": "Kallubi",
@@ -57,11 +57,13 @@
       "ui-r6.js",
       "ui-r7.js",
       "ui-r8.js",
+      "locales/langs.js",
       "swap-coins.js",
       "wallet-android-import.cjs",
       "wallet-chain.cjs",
       "wallet-price.cjs",
       "wallet-change.cjs",
+      "wallet-receive.cjs",
       "wallet-chromium-net.cjs",
       "wallet-config.cjs",
       "wallet-core.cjs",
@@ -133,6 +135,10 @@
         {
           "from": "macos-res/de.lproj/InfoPlist.strings",
           "to": "de.lproj/InfoPlist.strings"
+        },
+        {
+          "from": "macos-res/MACOS-OEFFNEN.txt",
+          "to": "MACOS-OEFFNEN.txt"
         }
       ]
     },

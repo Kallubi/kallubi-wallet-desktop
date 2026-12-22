@@ -113,8 +113,16 @@ app.whenReady().then(async () => {
     check('Mikrofon bleibt auch bei freigegebener Kamera gesperrt', micBlocked)
     // 1) Einstieg im Mainnet (seit 2.12.2026, PC-Signer) und im Testnet
     await js("setNetwork('main')")
-    // R3 (Punkt 13): Mainnet-Einstieg nur mit KALLUBI_OFFLINE_MAINNET=1 (bis Owner Mainnet-Test KB-54)
-    if (process.env.KALLUBI_OFFLINE_MAINNET === '1') check('Einstieg im Mainnet-Modus sichtbar (nur mit Schalter)', await js("!document.getElementById('btnOpenOffline').classList.contains('hidden')"))
+    // R3 (Punkt 13): Mainnet-Einstieg nur mit KALLUBI_OFFLINE_MAINNET=1 (bis Karls Mainnet-Test KB-54)
+    // 1.0.5 (14.12.): Offline-Signer in diesem Release ausgeblendet (OFFLINE_SIGNER_UI=false); nur mit KALLUBI_OFFLINE_UI=1 (unpaketiert) sichtbar
+    const offUi = !app.isPackaged && process.env.KALLUBI_OFFLINE_UI === '1'
+    if (!offUi) {
+      check('1.0.5: Einstieg im Mainnet-Modus ausgeblendet', await js("document.getElementById('btnOpenOffline').classList.contains('hidden')"))
+      await js("setNetwork('test')")
+      check('1.0.5: Einstieg im Testnet ausgeblendet', await js("document.getElementById('btnOpenOffline').classList.contains('hidden')"))
+      await shot('0-start')
+    } else {
+    if (true) check('Einstieg im Mainnet-Modus sichtbar (nur mit Schalter)', await js("!document.getElementById('btnOpenOffline').classList.contains('hidden')"))
     else check('R3: Einstieg im Mainnet-Modus AUS (Schalter aus)', await js("document.getElementById('btnOpenOffline').classList.contains('hidden')"))
     await js("setNetwork('test')")
     check('Einstieg im Testnet sichtbar', await js("!document.getElementById('btnOpenOffline').classList.contains('hidden')"))
@@ -213,6 +221,7 @@ app.whenReady().then(async () => {
     await waitFor("!!document.getElementById('offAddSigner')", 8000, 'Startseite DE')
     await shot('10-home-de')
     check('Deutsche Oberfläche', /Signer hinzufügen/.test(await js("document.getElementById('offBody').textContent")))
+    }
   } catch (e) { console.log('E2E-FEHLER', e && e.stack || e); try { console.log('SEITE:', await js("document.getElementById('offBody').textContent")); await shot('fehler') } catch (x) { /* egal */ } results.push(['Ausnahme', false]) }
   const fails = results.filter((r) => !r[1])
   console.log('ERGEBNIS: ' + (results.length - fails.length) + ' von ' + results.length + ' bestanden')

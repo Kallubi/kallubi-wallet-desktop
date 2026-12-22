@@ -38,21 +38,32 @@
     amountLabelShort: ['Betrag', 'Amount']
   }
   function lg () { return (typeof lang !== 'undefined' && lang === 'de') ? 0 : 1 }
+  /* i18n-105: extra languages – key from OFFLINE_STRINGS (offline.) or desktop-only X (offlineX.), fallback English */
+  function xloc (k, pair) {
+    if (typeof lang === 'undefined' || !pair || typeof KL === 'undefined' || !KL || !KL.isExtra(lang)) return null
+    var key = (S[k] === pair || (k in S)) ? 'offline.' + k : 'offlineX.' + k
+    var v = KL.get(lang, key)
+    return typeof v === 'string' ? v : null
+  }
   /* Zustand: Freigabe (nur der Hauptprozess kennt sie wirklich) und Betragsgrenzen je Netz; bis zur ersten Antwort ist Mainnet gesperrt. */
   var mainnetOn = false, maxSend = { test: '100000000', main: '2100000000000000' }
+  /* 1.0.5: Offline-Signer in this release hidden (build switch OFFLINE_SIGNER_UI in wallet-config.cjs); the main process reports it as st.ui */
+  var uiOn = false
   function activeNet () { return typeof session !== 'undefined' && session ? session.network : (typeof network !== 'undefined' ? network : 'main') }
-  function netAllowed () { var n = activeNet(); return n === 'test' || (n === 'main' && mainnetOn === true) }
+  function netAllowed () { if (uiOn !== true) return false; var n = activeNet(); return n === 'test' || (n === 'main' && mainnetOn === true) }
   function ot (k, vars) {
     if (activeNet() === 'main' && (S[k + 'Main'] || X[k + 'Main'])) k = k + 'Main'
     var pair = S[k] || X[k]
-    var s = pair ? pair[lg()] : k
+    var xl = xloc(k, pair)
+    var s = xl != null ? xl : (pair ? pair[lg()] : k)
     return String(s).replace(/\{(\w+)\}/g, function (_, n) { return vars && n in vars ? String(vars[n]) : '{' + n + '}' })
   }
   window.__offlineStrings = { S: S, X: X }
 
   /* ---------- Beträge: exakt, ohne Fließkomma ---------- */
   function parseBsv (text) {
-    var t = String(text == null ? '' : text).trim().replace(',', '.')
+    var t = (typeof KH !== 'undefined' && KH && KH.amountMachine) ? KH.amountMachine(text) : String(text == null ? '' : text).trim().replace(',', '.')
+    if (t == null) return null
     var m = /^(\d{1,8})(?:\.(\d{0,8}))?$/.exec(t) || /^\.(\d{1,8})$/.exec(t)
     if (!m) return null
     var whole = t.charAt(0) === '.' ? '0' : m[1]
@@ -60,8 +71,10 @@
     var sats = BigInt(whole) * 100000000n + BigInt((frac + '00000000').slice(0, 8) || '0')
     return sats > 0n ? sats : null
   }
-  function fmtBsv (sats) { var v = BigInt(sats); return (v / 100000000n).toString() + '.' + (v % 100000000n).toString().padStart(8, '0') }
-  function fmtSats (sats) { return BigInt(sats).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',') }
+  /* i18n-105: Anzeige im Format der gewählten Sprache (volle Satoshi-Genauigkeit); ohne Sprache wie bisher */
+  function curLang () { return typeof lang !== 'undefined' ? lang : 'en' }
+  function fmtBsv (sats) { var v = BigInt(sats); if (typeof KH !== 'undefined' && KH && KH.formatBsv) return KH.formatBsv(Number(v), curLang()).replace(/\u00a0BSV$/, ''); return (v / 100000000n).toString() + '.' + (v % 100000000n).toString().padStart(8, '0') }
+  function fmtSats (sats) { if (typeof KH !== 'undefined' && KH && KH.formatSats) return KH.formatSats(Number(BigInt(sats)), curLang()).replace(/\u00a0sats$/, ''); return BigInt(sats).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',') }
   function groups4 (a) { return String(a).match(/.{1,4}/g) || [] }
   window.__offlineAmount = { parseBsv: parseBsv, fmtBsv: fmtBsv, fmtSats: fmtSats }
 
@@ -208,6 +221,7 @@
     try {
       var nr = await api.offlineNet(netAllowed() ? activeNet() : 'none').catch(function () { return { error: 'NET_MISMATCH' } })
       var st = await api.offlineStatus()
+      uiOn = st.ui === true
       mainnetOn = st.mainnetEnabled === true
       if (st.maxSend && /^\d{1,16}$/.test(String(st.maxSend.test)) && /^\d{1,16}$/.test(String(st.maxSend.main))) maxSend = st.maxSend
       if (netAllowed() && (!nr || nr.error)) { await api.offlineNet(activeNet()).catch(function () {}) }
@@ -360,7 +374,12 @@
       var first = signerOf(current.signerId)
       if (first) {
         list.appendChild(el('div', 'label offGap', ot('receiveTitle')))
-        list.appendChild(addrBlock(first.receiveAddresses[0]))
+        // 1.0.5: rotating receive address inside the pairing set – shown only once the chain has answered
+        var rc = current.recv && current.recv.id === current.signerId ? current.recv : null
+        if (rc) {
+          var ab = addrBlock(rc.address); ab.id = 'offRecvAddr'; ab.setAttribute('data-address', rc.address); list.appendChild(ab)
+          list.appendChild(el('div', 'muted u12', ot(rc.exhausted ? 'receiveExhausted' : 'receiveRotate')))
+        } else list.appendChild(el('div', 'muted', current.recvErr ? ot('balanceUnknown') : ot('loading')))
         list.appendChild(el('div', 'muted', ot('receiveHint')))
       }
       var rows = f.receive.concat(f.change).filter(function (r) { return BigInt(r.sats) > 0n })
@@ -376,12 +395,31 @@
       if (r && r.error) { big.textContent = ot('balanceUnknown'); list.appendChild(el('div', 'err', errText(r))); return }
       current.funds = r; paint()
     }
+    var recvBusy = false
+    async function recvCheck () {
+      if (recvBusy || seq !== renderSeq || !isOpen || !api.offlineReceive) return
+      recvBusy = true
+      var sid = current.signerId
+      try {
+        var r = await api.offlineReceive(sid).catch(function () { return { error: 'OTHER' } })
+        if (seq !== renderSeq || sid !== current.signerId) return
+        if (!r || r.error) { current.recvErr = true; if (!current.recv || current.recv.id !== sid) paint(); return }
+        current.recvErr = false
+        var old = current.recv && current.recv.id === sid ? current.recv.address : null
+        current.recv = { id: sid, address: r.address, index: r.index, count: r.count, exhausted: !!r.exhausted }
+        if (old !== r.address) paint()
+        if (r.advanced) load() // a payment arrived at the shown address → reload the full balance
+      } finally { recvBusy = false }
+    }
+    var recvTimer = setInterval(function () { if (seq !== renderSeq || !isOpen) { clearInterval(recvTimer); return } recvCheck() }, RECV_CHECK_MS)
     var row = el('div', 'offRow')
-    row.appendChild(btn(ot('refresh'), 'small', load, 'offRefresh'))
+    row.appendChild(btn(ot('refresh'), 'small', function () { load(); recvCheck() }, 'offRefresh'))
     row.appendChild(btn(ot('sendOffline'), 'small primary', function () { go('send') }))
     c.appendChild(row); body.appendChild(c)
     if (current.funds) paint(); else load()
+    recvCheck()
   }
+  var RECV_CHECK_MS = 10000 // 1.0.5: same as the main Receive screen
   function limitText () { return fmtBsv(maxSend[activeNet() === 'main' ? 'main' : 'test']).replace(/\.?0+$/, '') }
   function signerOf (id) { return ((state && state.signers) || []).filter(function (s) { return s.id === id })[0] || null }
 
@@ -538,7 +576,7 @@
 
   var hidden = []
   function open (from) {
-    if (!root) return
+    if (!root || uiOn !== true) return
     origin = from === 'app' ? 'app' : 'lock'
     hidden = ['viewLock', 'viewApp', 'navApp'].filter(function (id) { return $(id) && !$(id).classList.contains('hidden') })
     hidden.forEach(function (id) { $(id).classList.add('hidden') })
@@ -557,7 +595,7 @@
     var hb = $('hdrBack'); if (hb) hb.classList.remove('offHide')
     if (restore) hidden.forEach(function (id) { var e = $(id); if (e) e.classList.remove('hidden') })
     hidden = []
-    current.prep = null; current.pair = null; current.done = null; current.funds = null
+    current.prep = null; current.pair = null; current.done = null; current.funds = null; current.recv = null
   }
   function back () {
     if (!isOpen) return
@@ -617,5 +655,20 @@
   var prevApply = applyI18n
   applyI18n = function () { prevApply(); refreshEntry(); if (isOpen) render() } // eslint-disable-line no-global-assign
   applyI18n()
-  try { api.offlineStatus().then(function (st) { mainnetOn = st && st.mainnetEnabled === true; refreshEntry() }).catch(function () {}) } catch (e) { /* kein Hauptprozess (Test) */ }
+  try { api.offlineStatus().then(function (st) { uiOn = !!st && st.ui === true; mainnetOn = st && st.mainnetEnabled === true; refreshEntry() }).catch(function () {}) } catch (e) { /* kein Hauptprozess (Test) */ }
+})()
+
+/* i18n-105: fill I18N for the 10 additional languages from locales/langs.js (missing keys fall back to English in t()).
+   Runs after every Object.assign(I18N…) of the ui-r* files, then re-applies the saved language. */
+;(function () {
+  if (typeof KL === 'undefined' || !KL || typeof I18N === 'undefined') return
+  KL.EXTRA.forEach(function (L) {
+    var d = {}
+    Object.keys(I18N.en).forEach(function (k) { var v = KL.get(L, k); if (typeof v === 'string') d[k] = v })
+    I18N[L] = d
+  })
+})()
+;(function () {
+  // i18n-105: saved additional language – applied at startup in renderer.js before these dictionaries existed; re-apply now
+  try { if (typeof KL !== 'undefined' && KL && typeof lang !== 'undefined' && KL.isExtra(lang) && typeof setLang === 'function') setLang(lang) } catch (e) {}
 })()
