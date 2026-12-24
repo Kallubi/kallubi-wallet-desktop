@@ -1,6 +1,6 @@
 # Kallubi Wallet (Desktop)
 
-**Version 1.0.5** · Non-custodial Bitcoin SV (BSV) SPV wallet for Windows, Linux, macOS, and Android.
+**Version 1.0.5** · Non-custodial Bitcoin SV (BSV) light wallet for Windows, Linux, macOS, and Android.
 
 [Deutsch](README.de.md)
 
@@ -8,7 +8,7 @@
 
 ## Overview
 
-Kallubi Wallet is a free, open-source, non-custodial SPV wallet for Bitcoin SV. Your private keys and 12-word recovery phrase stay exclusively on your device, encrypted locally. The wallet connects to Kallubi's own Bitcoin SV full node and address indexer for balance, UTXO, and transaction history data, with automatic silent fallback if the primary index does not respond or returns incomplete data.
+Kallubi Wallet is a free, open-source, non-custodial light wallet for Bitcoin SV. Your private keys and 12-word recovery phrase stay exclusively on your device, encrypted locally. The wallet connects to Kallubi's own Bitcoin SV full node and address indexer for balance, UTXO, and transaction history data, with automatic silent fallback if the primary index does not respond or returns incomplete data. These queries run over HTTPS; version 1.0.5 does not verify block headers or Merkle proofs itself. True SPV verification is in development.
 
 - **Website & Downloads:** [https://kallubi-bsv-explorer.de/?tool=wallet](https://kallubi-bsv-explorer.de/?tool=wallet)
 - **Explorer:** [https://kallubi-bsv-explorer.de](https://kallubi-bsv-explorer.de)
@@ -57,6 +57,8 @@ All official release artifacts for version 1.0.5:
 | Checksums | `SHA256SUMS.txt` |
 
 Download from: [https://kallubi-bsv-explorer.de/?tool=wallet](https://kallubi-bsv-explorer.de/?tool=wallet)
+
+Linux: keep the Chromium sandbox on and never start with `--no-sandbox`. For development from source: `sudo chown root:root node_modules/electron/dist/chrome-sandbox && sudo chmod 4755 node_modules/electron/dist/chrome-sandbox`, then `npm start`. See `LINUX-SANDBOX.txt` for the packaged builds.
 
 ---
 

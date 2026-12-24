@@ -66,7 +66,7 @@ netHard.applyCommandLine(app)
 // Sofort, nicht erst in whenReady: sonst lädt defaultSession das en-US-Hunspell-Wörterbuch von gvt1.com.
 netHard.hookSessions(app, isAllowedRequest)
 
-// r6: EINE Quelle für die Auto-Sperre: dieser Hauptprozess (wallet-settings.cjs, 1–60 Min., Standard 10; „aus“ gibt es nicht).
+// r6: EINE Quelle für die Auto-Sperre: dieser Hauptprozess (wallet-settings.cjs, 1–60 Min., Standard 5; „aus“ gibt es nicht).
 // Aktivität = IPC-Aufrufe, Tastatur (before-input-event) und Maus/Scrollen (ui:activity aus dem Fenster).
 let idleMs = settings.load().autoLockMin * 60 * 1000
 const lockout = guard.createLockout({ dir: require('path').join(require('os').homedir(), '.kallubi-bsv-wallet', 'lockout') })

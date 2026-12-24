@@ -135,6 +135,10 @@ The following areas are considered in scope for security reports:
 - Any weakness in the local encryption scheme that could expose keys to an attacker with access to the wallet's stored data.
 - Key derivation issues that could reduce entropy or enable brute-force attacks.
 
+Wallet files are encrypted with AES-256-GCM. The wallet password is stretched with scrypt (N=32768, r=8, p=1) before it is used as the encryption key.
+
+Network trust: the packaged app trusts only the certificate list built into it (Mozilla list) for its own network requests, not the operating system’s certificate store, so a corporate TLS proxy that requires a user-installed CA will not be trusted (intentional).
+
 ### Transaction construction and fee/dust validation
 
 - Errors in transaction building that could result in loss of funds (e.g., incorrect outputs, wrong amounts, missing change outputs).

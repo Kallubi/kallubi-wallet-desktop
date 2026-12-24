@@ -3,16 +3,16 @@ Kallubi Wallet – Linux-Sandbox (Stand 28.11.2026)
 Die Chromium-Sandbox bleibt immer AN. Bitte NICHT mit --no-sandbox starten.
 
 Empfohlen: .deb-Paket
-  sudo apt install ./Kallubi-BSV-Wallet-1.0.4-linux-amd64.deb
+  sudo apt install ./Kallubi-BSV-Wallet-1.0.5-linux-amd64.deb
   Das Paket setzt chrome-sandbox auf root:root 4755 und legt unter Ubuntu 24.04+/26.04
   (AppArmor 4) das Profil /etc/apparmor.d/kallubi-bsv-wallet an. Es erlaubt User-Namespaces
   nur für Kallubi. Beim Entfernen wird das Profil wieder gelöscht. Wallet-Dateien bleiben.
 
 AppImage unter Ubuntu 24.04+/26.04 (ohne --no-sandbox):
-  mkdir -p ~/Apps && mv Kallubi-BSV-Wallet-1.0.4-linux-x64.AppImage ~/Apps/ && chmod +x ~/Apps/Kallubi-BSV-Wallet-*.AppImage
+  mkdir -p ~/Apps && mv Kallubi-BSV-Wallet-1.0.5-linux-x64.AppImage ~/Apps/ && chmod +x ~/Apps/Kallubi-BSV-Wallet-*.AppImage
   sudo cp kallubi-appimage.apparmor /etc/apparmor.d/kallubi-appimage
   sudo apparmor_parser -r /etc/apparmor.d/kallubi-appimage
-  ~/Apps/Kallubi-BSV-Wallet-1.0.4-linux-x64.AppImage
+  ~/Apps/Kallubi-BSV-Wallet-1.0.5-linux-x64.AppImage
   (Ältere Ubuntu-Versionen ohne diese Sperre brauchen das Profil nicht. AppImages brauchen libfuse2:
    sudo apt install libfuse2t64  bzw.  libfuse2)
 

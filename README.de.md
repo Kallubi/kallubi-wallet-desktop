@@ -1,6 +1,6 @@
 # Kallubi Wallet (Desktop)
 
-**Version 1.0.5** · Non-custodiale Bitcoin SV (BSV) SPV-Wallet für Windows, Linux, macOS und Android.
+**Version 1.0.5** · Non-custodiale Bitcoin SV (BSV) Light-Wallet für Windows, Linux, macOS und Android.
 
 [English](README.md)
 
@@ -8,7 +8,7 @@
 
 ## Überblick
 
-Kallubi Wallet ist ein kostenloses, quelloffenes, non-custodiales SPV-Wallet für Bitcoin SV. Deine privaten Schlüssel und die 12-Wörter-Wiederherstellungsphrase verbleiben ausschließlich auf deinem Gerät und werden lokal verschlüsselt. Das Wallet verbindet sich mit dem eigenen Bitcoin-SV-Vollknoten und dem Adress-Index von Kallubi, um Guthaben-, UTXO- und Transaktionsverlauf-Daten abzurufen, mit automatischem stillinem Fallback, falls der primäre Index nicht antwortet oder unvollständige Daten zurückgibt.
+Kallubi Wallet ist ein kostenloses, quelloffenes, non-custodiales Light-Wallet für Bitcoin SV. Deine privaten Schlüssel und die 12-Wörter-Wiederherstellungsphrase verbleiben ausschließlich auf deinem Gerät und werden lokal verschlüsselt. Das Wallet verbindet sich mit dem eigenen Bitcoin-SV-Vollknoten und dem Adress-Index von Kallubi, um Guthaben-, UTXO- und Transaktionsverlauf-Daten abzurufen, mit automatischem stillinem Fallback, falls der primäre Index nicht antwortet oder unvollständige Daten zurückgibt. Diese Abfragen laufen über HTTPS; Version 1.0.5 prüft Block-Header oder Merkle-Beweise nicht selbst. Eine echte SPV-Prüfung ist in Entwicklung.
 
 - **Website & Downloads:** [https://kallubi-bsv-explorer.de/?tool=wallet](https://kallubi-bsv-explorer.de/?tool=wallet)
 - **Explorer:** [https://kallubi-bsv-explorer.de](https://kallubi-bsv-explorer.de)
